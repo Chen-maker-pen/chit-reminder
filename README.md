@@ -4,13 +4,23 @@ Turn a chat screenshot or a copied message into reminders. Built with Flutter fo
 
 ## Run it
 
+Run these one at a time in the project folder:
+
 ```bash
 flutter pub get
-flutter test          # parser, extraction, reminder rules and the section-7 scenarios
-flutter run           # on an Android phone or emulator (iOS: open ios/ in Xcode once to set signing)
 ```
 
-Requires Flutter 3.50+ (Material comes from the `material_ui` package). Android needs compileSdk 37 and core library desugaring; both are already set in `android/app/build.gradle.kts`.
+```bash
+flutter test
+```
+
+```bash
+flutter run
+```
+
+`flutter test` runs the parser, extraction, reminder-rule and section-7 scenario tests. `flutter run` starts the app on a connected Android phone or emulator; for iOS, open `ios/Runner.xcworkspace` in Xcode once to set signing.
+
+Requires Flutter 3.50 or newer (Dart 3.14). Material comes from the `material_ui` package. Android needs compileSdk 37 and core library desugaring; both are already set in `android/app/build.gradle.kts`.
 
 ## What v1 does
 
