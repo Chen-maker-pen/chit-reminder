@@ -123,13 +123,12 @@ class _AddScreenState extends State<AddScreen> {
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: 8),
-                  Row(children: [
+                  Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     TextButton.icon(
                       onPressed: _pasteFromClipboard,
                       icon: const Icon(Icons.paste),
                       label: Text(s('pasteFromClipboard')),
                     ),
-                    const Spacer(),
                     FilledButton(
                       onPressed: _paste.text.trim().isEmpty ? null : _findTasks,
                       child: Text(s('findTasks')),

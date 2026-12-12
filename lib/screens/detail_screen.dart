@@ -265,7 +265,7 @@ class _SourceView extends StatelessWidget {
                 child: Image.file(File(src.imagePath!), fit: BoxFit.contain),
               ),
             ),
-          ] else if (src.kind == SourceKind.screenshot) ...[
+          ] else if (src.imageRemoved) ...[
             const SizedBox(height: 8),
             Row(children: [
               Icon(Icons.hide_image_outlined, color: Theme.of(context).colorScheme.outline),

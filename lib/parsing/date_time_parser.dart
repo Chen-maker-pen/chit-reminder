@@ -462,8 +462,8 @@ class DateTimeParser {
       multipleDates: distinctDates.length + (dates.any((d) => d.options.isNotEmpty) ? 1 : 0) > 1,
       multipleTimes: distinctTimes.length > 1,
       isPast: isPast,
-      datePhrase: firstDate == null ? null : text.substring(firstDate.span.start, firstDate.span.end),
-      timePhrase: firstTime == null ? null : text.substring(firstTime.span.start, firstTime.span.end),
+      datePhrase: firstDate == null ? null : text.substring(firstDate.span.start, firstDate.span.end).trim(),
+      timePhrase: firstTime == null ? null : text.substring(firstTime.span.start, firstTime.span.end).trim(),
       spans: [...taken, ...periodSpans],
     );
   }

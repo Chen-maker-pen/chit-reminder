@@ -99,8 +99,12 @@ Future<void> main() async {
 }
 
 class ChitApp extends StatefulWidget {
-  const ChitApp({super.key, required this.state});
+  const ChitApp({super.key, required this.state, this.fontFallback});
   final AppState state;
+
+  /// Extra fonts to try for glyphs the main font lacks (used when rendering
+  /// screenshots, where the phone's Myanmar font is not available).
+  final List<String>? fontFallback;
 
   @override
   State<ChitApp> createState() => _ChitAppState();
@@ -152,6 +156,7 @@ class _ChitAppState extends State<ChitApp> with WidgetsBindingObserver {
             theme: ThemeData(
               colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00897B)),
               useMaterial3: true,
+              fontFamilyFallback: widget.fontFallback,
             ),
             darkTheme: ThemeData(
               colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00897B), brightness: Brightness.dark),
