@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import 'buddy_screen.dart';
 
 /// Screen 7: notifications, preview privacy, default alert, language and
 /// what happens to original screenshots.
@@ -117,6 +118,8 @@ class SettingsScreen extends StatelessWidget {
           leading: const Icon(Icons.groups_2_outlined),
           title: Text(s('studyBuddy')),
           subtitle: Text(s('studyBuddyBody')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BuddyScreen())),
         ),
 
         SectionHeader(s('preview')),

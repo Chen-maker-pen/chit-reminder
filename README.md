@@ -50,7 +50,44 @@ Requires Flutter 3.50 or newer (Dart 3.14). Material comes from the `material_ui
 | Share-in from chat apps | Share text or a screenshot from Telegram, Viber, Messenger etc. straight into Chit. | `main.dart` (receive_sharing_intent) |
 | Add to calendar | Detail > Add to calendar opens the phone's calendar with the event filled in. | `detail_screen.dart` (add_2_calendar) |
 | Home-screen widget | Today's count and next items. | `services/widget_service.dart`, Android `ChitWidgetProvider.kt`, iOS `ios/ChitWidget/` |
-| Study buddy | Not built yet: it needs a sync service so friends see each other's progress. | |
+| Study buddy | Sign in with Google or phone number, create or join a group (6-character invite code, up to 12 people), see each other's done/left counts and streaks, send cheers, and send a reminder straight to a buddy's inbox. Buddies never see reminder titles unless you send one. The rest of the app needs no account. | `services/buddy_service.dart`, `services/firebase_buddy_service.dart`, `buddy_screen.dart`, `firestore.rules` |
+
+### Turning on study buddy (Firebase, one time)
+
+Until these steps are done the app runs normally and Study buddy says it isn't switched on yet.
+
+1. Create a project at https://console.firebase.google.com (the free Spark plan is enough).
+2. In the console: **Authentication > Sign-in method**, enable **Google** and **Phone**. Then **Firestore Database > Create database** (production mode, a region near your users, e.g. asia-southeast1).
+3. On your Mac, install the tools once:
+
+```bash
+npm install -g firebase-tools
+```
+
+```bash
+dart pub global activate flutterfire_cli
+```
+
+```bash
+firebase login
+```
+
+4. In the project folder, connect the app (pick your project, Android and iOS):
+
+```bash
+flutterfire configure
+```
+
+This adds `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` and the Google services Gradle plugin. The app calls `Firebase.initializeApp()` and reads those files, so the generated `lib/firebase_options.dart` is not needed. If it rewrote `firebase.json`, put back the `"firestore": {"rules": "firestore.rules"}` block.
+
+5. Upload the security rules:
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+6. Android Google and phone sign-in need your app's SHA-1 and SHA-256: run `cd android && ./gradlew signingReport` and add both under **Project settings > Your apps > Android**.
+7. iOS: in Xcode add the `REVERSED_CLIENT_ID` from `GoogleService-Info.plist` as a URL Type (Google sign-in), and the Encoded App ID from the Firebase console as another URL Type (phone sign-in's reCAPTCHA fallback). For silent phone verification also upload an APNs key under **Project settings > Cloud Messaging**.
 
 ### One-time iOS setup in Xcode
 

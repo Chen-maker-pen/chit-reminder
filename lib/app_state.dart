@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import 'extraction/text_recognizer.dart';
 import 'l10n/strings.dart';
 import 'models/models.dart';
 import 'services/assistant.dart';
+import 'services/buddy_service.dart';
 import 'services/insights.dart';
 import 'services/notification_service.dart';
 import 'services/reminder_time.dart';
@@ -38,7 +40,23 @@ class AppState extends ChangeNotifier {
     this.assistant = const LocalAssistant(),
     DateTime Function()? clock,
     this.onChanged,
-  }) : now = clock ?? DateTime.now;
+    BuddyService? buddy,
+  })  : now = clock ?? DateTime.now,
+        buddy = buddy ?? DisabledBuddyService();
+
+  /// Study buddy (Firebase when configured).
+  final BuddyService buddy;
+
+  /// What buddies see: counts only.
+  BuddyProgress get buddyProgress => BuddyProgress(
+        doneToday: doneTodayCount,
+        leftToday: todayBrief.total,
+        streak: streakDays,
+        weekTotal: recap.total,
+      );
+
+  /// Sends the current counts to buddies (no-op when signed out).
+  Future<void> publishProgress() => buddy.publish(buddyProgress);
 
   /// Answers Ask Chit questions.
   final Assistant assistant;
@@ -97,6 +115,7 @@ class AppState extends ChangeNotifier {
     await store.save(data);
     notifyListeners();
     onChanged?.call(this);
+    unawaited(publishProgress());
   }
 
   /// Saves and refreshes the daily brief (its text depends on every reminder).

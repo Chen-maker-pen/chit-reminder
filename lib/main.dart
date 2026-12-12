@@ -24,6 +24,8 @@ import 'screens/today_screen.dart';
 import 'screens/upcoming_screen.dart';
 import 'services/notification_service.dart';
 import 'services/share_codec.dart';
+import 'services/buddy_service.dart';
+import 'services/firebase_buddy_service.dart';
 import 'services/widget_service.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
@@ -40,7 +42,7 @@ Future<String> _deviceZone() async {
   }
 }
 
-Future<AppState> _buildState() async {
+Future<AppState> _buildState({BuddyService? buddy}) async {
   tzdata.initializeTimeZones();
   final zone = await _deviceZone();
   tz.setLocalLocation(tz.getLocation(zone));
@@ -51,6 +53,7 @@ Future<AppState> _buildState() async {
     recognizer: SampleTextRecognizer(),
     deviceZone: zone,
     onChanged: WidgetService.update,
+    buddy: buddy,
   );
 }
 
@@ -97,7 +100,8 @@ void _openShared(List<SharedMediaFile> files) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final app = await _buildState();
+  // Study buddy needs Firebase; without its config files the app runs as before.
+  final app = await _buildState(buddy: await FirebaseBuddyService.create());
 
   void openDetail(String id) {
     final nav = navigatorKey.currentState;

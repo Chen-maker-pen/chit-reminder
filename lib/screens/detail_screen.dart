@@ -7,7 +7,9 @@ import 'package:share_plus/share_plus.dart';
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../services/reminder_time.dart';
+import '../services/buddy_service.dart';
 import '../services/share_codec.dart';
+import 'buddy_screen.dart';
 import '../widgets/common.dart';
 import 'edit_screen.dart';
 
@@ -210,6 +212,12 @@ class DetailScreen extends StatelessWidget {
                 },
                 icon: const Icon(Icons.calendar_month_outlined),
                 label: Text(s('addToCalendar')),
+              ),
+            if (!r.isDone && app.buddy.availability != BuddyAvailability.notConfigured)
+              OutlinedButton.icon(
+                onPressed: () => sendToBuddy(context, SharedReminder.of(r)),
+                icon: const Icon(Icons.group_outlined),
+                label: Text(s('buddySendTo')),
               ),
           ]),
 

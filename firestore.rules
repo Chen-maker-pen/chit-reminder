@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Chit study buddy. Buddies see each other's name and progress counts only;
+// reminders stay on the phone unless someone sends one to a buddy's inbox.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function myGroups() {
+      return get(/databases/$(database)/documents/profiles/$(me())).data.groups;
+    }
+    function group(id) { return get(/databases/$(database)/documents/groups/$(id)).data; }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function validProgress(p) {
+      return p is map && p.keys().hasOnly(['doneToday', 'leftToday', 'streak', 'weekTotal'])
+        && p.doneToday is int && p.leftToday is int && p.streak is int && p.weekTotal is int;
+    }
+
+    match /profiles/{uid} {
+      // Your own profile, or the profile of someone in one of your groups.
+      allow get: if signedIn() && (uid == me() || resource.data.groups.hasAny(myGroups()));
+      allow create: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['name', 'progress', 'groups', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && validProgress(request.resource.data.progress)
+        && request.resource.data.groups.size() == 0;
+      allow update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['name', 'progress', 'groups', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && validProgress(request.resource.data.progress)
+        && request.resource.data.groups.size() <= 20;
+    }
+
+    match /groups/{groupId} {
+      allow get, list: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'code', 'owner', 'members', 'createdAt'])
+        && request.resource.data.owner == me()
+        && request.resource.data.members == [me()]
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      // Join: add only yourself, while the group has room.
+      // Leave: remove only yourself.
+      allow update: if signedIn() && onlyChanges(['members']) && (
+        (request.resource.data.members.toSet() == resource.data.members.toSet().union([me()].toSet())
+          && !(me() in resource.data.members)
+          && resource.data.members.size() < 12)
+        ||
+        (me() in resource.data.members
+          && request.resource.data.members.toSet() == resource.data.members.toSet().difference([me()].toSet()))
+      );
+    }
+
+    match /codes/{code} {
+      // Look up one code; listing all codes is not allowed.
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == me()
+        && request.resource.data.keys().hasOnly(['groupId', 'owner'])
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.owner == me();
+    }
+
+    match /inbox/{uid}/items/{itemId} {
+      allow read, delete: if signedIn() && uid == me();
+      // Only a member of a group you share can drop a cheer or a reminder here.
+      allow create: if signedIn()
+        && request.resource.data.from == me()
+        && request.resource.data.kind in ['cheer', 'reminder']
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'groupId', 'kind', 'reminder', 'at'])
+        && me() in group(request.resource.data.groupId).members
+        && uid in group(request.resource.data.groupId).members;
+    }
+  }
+}

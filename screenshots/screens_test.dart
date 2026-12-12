@@ -12,12 +12,14 @@ import 'package:chit_reminder/main.dart';
 import 'package:chit_reminder/models/models.dart';
 import 'package:chit_reminder/screens/add_screen.dart';
 import 'package:chit_reminder/screens/ask_screen.dart';
+import 'package:chit_reminder/screens/buddy_screen.dart';
 import 'package:chit_reminder/screens/import_screen.dart';
 import 'package:chit_reminder/screens/recap_screen.dart';
 import 'package:chit_reminder/screens/detail_screen.dart';
 import 'package:chit_reminder/screens/edit_screen.dart';
 import 'package:chit_reminder/screens/preview_screen.dart';
 import 'package:chit_reminder/screens/review_screen.dart';
+import 'package:chit_reminder/services/buddy_service.dart';
 import 'package:chit_reminder/services/notification_service.dart';
 import 'package:chit_reminder/services/share_codec.dart';
 import 'package:flutter/services.dart';
@@ -59,7 +61,7 @@ void main() {
   late FakeNotifier notifier;
 
   Future<void> boot(WidgetTester tester, String lang,
-      {bool granted = true, Duration ocrDelay = Duration.zero, bool tall = false}) async {
+      {bool granted = true, Duration ocrDelay = Duration.zero, bool tall = false, BuddyService? buddy}) async {
     // Drawn shadows instead of the test framework's black outlines.
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
@@ -76,6 +78,7 @@ void main() {
       deviceZone: 'Asia/Kuala_Lumpur',
       contentBuilder: S.notificationContent,
       clock: () => now,
+      buddy: buddy,
     );
     await app.load();
     app.prefs.language = switch (lang) {
@@ -408,6 +411,85 @@ void main() {
       await seed(l);
       await show(t);
       await snap('${l}_27_today_full');
+    });
+    Future<DemoBuddyService> buddies() async {
+      final cloud = DemoBuddyCloud();
+      Future<DemoBuddyService> person(String uid, String name, BuddyProgress p) async {
+        final b = DemoBuddyService(cloud: cloud, uid: uid, clock: () => now);
+        await b.signInWithGoogle();
+        await b.setName(name);
+        await b.publish(p);
+        return b;
+      }
+
+      final me = DemoBuddyService(cloud: cloud, uid: 'me', clock: () => now);
+      await me.signInWithGoogle();
+      await me.setName(switch (l) { 'my' => 'သူဇာ', 'zh' => '小雨', _ => 'Thuzar' });
+      final g = await me.createGroup(switch (l) { 'my' => 'Physics lab အဖွဲ့', 'zh' => '物理实验小组', _ => 'Physics lab crew' });
+      final names = switch (l) {
+        'my' => ['ကောင်းမြတ်', 'နှင်းဝေ', 'ဇော်ဇော်'],
+        'zh' => ['王磊', '李娜', '陈杰'],
+        _ => ['Kaung Myat', 'Hnin Wai', 'Zaw Zaw'],
+      };
+      final a = await person('u1', names[0], const BuddyProgress(doneToday: 3, leftToday: 0, streak: 9, weekTotal: 14));
+      final b = await person('u2', names[1], const BuddyProgress(doneToday: 1, leftToday: 2, streak: 3, weekTotal: 6));
+      final c = await person('u3', names[2], const BuddyProgress(doneToday: 0, leftToday: 2, streak: 0, weekTotal: 2));
+      for (final x in [a, b, c]) {
+        await x.joinGroup(g.code);
+      }
+      await me.publish(const BuddyProgress(doneToday: 1, leftToday: 2, streak: 7, weekTotal: 11));
+      await a.sendCheer(g, 'me');
+      await b.sendReminder(
+          g,
+          'me',
+          SharedReminder(
+            title: zh ? '小组报告排练' : (l == 'my' ? 'Group presentation လေ့ကျင့်ရန်' : 'Group presentation practice'),
+            due: const LocalDateTime(2026, 12, 14, 16, 0),
+            timeZone: 'Asia/Kuala_Lumpur',
+          ));
+      return me;
+    }
+
+    testWidgets('$l 28 buddy welcome', (t) async {
+      await boot(t, l, buddy: DemoBuddyService(clock: () => now));
+      await show(t);
+      await push(t, const BuddyScreen());
+      await snap('${l}_28_buddy_welcome');
+    });
+
+    testWidgets('$l 29 buddy group', (t) async {
+      final me = await t.runAsync(buddies);
+      await boot(t, l, buddy: me, tall: true);
+      await seed(l);
+      await show(t);
+      await push(t, const BuddyScreen());
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      await snap('${l}_29_buddy_group');
+    });
+
+    testWidgets('$l 30 buddy start', (t) async {
+      final me = DemoBuddyService(clock: () => now);
+      await me.signInWithGoogle();
+      await me.setName(switch (l) { 'my' => 'သူဇာ', 'zh' => '小雨', _ => 'Thuzar' });
+      await boot(t, l, buddy: me);
+      await show(t);
+      await push(t, const BuddyScreen());
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      await snap('${l}_30_buddy_start');
+    });
+
+    testWidgets('$l 31 send to buddy', (t) async {
+      final me = await t.runAsync(buddies);
+      await boot(t, l, buddy: me);
+      await seed(l);
+      await show(t);
+      await push(t, DetailScreen(reminderId: ids['report']!));
+      await t.tap(find.byIcon(Icons.group_outlined));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      await snap('${l}_31_send_to_buddy');
     });
   }
 }
