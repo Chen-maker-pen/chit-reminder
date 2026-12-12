@@ -327,4 +327,8 @@ const my = <String, String>{
   'cloudOcrNo': 'ဖုန်းထဲမှာပဲ',
   'cloudOcrOpt': 'မြန်မာ screenshot ကို cloud မှာ ဖတ်မယ်',
   'cloudOcrOptBody': 'ဖုန်းက မဖတ်နိုင်မှသာ ပုံကို Google Gemini ဆီ ပို့ပါမယ်။',
+  'buddyDelete': 'Study buddy account ကို ဖျက်မယ်',
+  'buddyDeleteConfirm': 'အုပ်စုအားလုံးကနေ ထွက်ပြီး Chit server ပေါ်က သင့်နာမည်၊ အရေအတွက်၊ inbox နဲ့ sign-in ကို ဖျက်ပါမယ်။ ဖုန်းထဲက reminder တွေတော့ ကျန်ပါမယ်။',
+  'buddyDeleted': 'Study buddy account ကို ဖျက်ပြီးပါပြီ။',
+  'buddyErrRecentLogin': 'လုံခြုံရေးအတွက် ပြန်ဝင်ပြီးမှ ဖျက်ပါ။',
 };

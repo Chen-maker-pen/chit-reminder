@@ -341,4 +341,8 @@ const en = <String, String>{
   'cloudOcrNo': 'Phone only',
   'cloudOcrOpt': 'Read Myanmar screenshots in the cloud',
   'cloudOcrOptBody': 'Pictures go to Google Gemini only when your phone cannot read them.',
+  'buddyDelete': 'Delete my study buddy account',
+  'buddyDeleteConfirm': 'This removes you from every group and deletes your name, counts, inbox and sign-in from Chit\'s servers. Your reminders on this phone stay.',
+  'buddyDeleted': 'Your study buddy account was deleted.',
+  'buddyErrRecentLogin': 'For safety, sign in again, then delete.',
 };

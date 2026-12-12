@@ -98,8 +98,36 @@ class _BuddyScreenState extends State<BuddyScreen> {
         actions: [
           if (signedIn)
             PopupMenuButton<String>(
-              onSelected: (_) => _busyRun(buddy.signOut),
-              itemBuilder: (_) => [PopupMenuItem(value: 'out', child: Text(s('buddySignOut')))],
+              onSelected: (v) async {
+                if (v == 'out') return _busyRun(buddy.signOut);
+                final messenger = ScaffoldMessenger.of(context);
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: Text(s('buddyDelete')),
+                    content: Text(s('buddyDeleteConfirm')),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s('cancel'))),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+                        onPressed: () => Navigator.pop(c, true),
+                        child: Text(s('buddyDelete')),
+                      ),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
+                var done = false;
+                await _busyRun(() async {
+                  await buddy.deleteAccount();
+                  done = true;
+                });
+                if (done) messenger.showSnackBar(SnackBar(content: Text(s('buddyDeleted'))));
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'out', child: Text(s('buddySignOut'))),
+                PopupMenuItem(value: 'delete', child: Text(s('buddyDelete'))),
+              ],
             ),
         ],
       ),

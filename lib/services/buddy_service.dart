@@ -129,6 +129,9 @@ abstract class BuddyService extends ChangeNotifier {
   Future<void> sendCheer(BuddyGroup group, String toUid);
   Future<void> sendReminder(BuddyGroup group, String toUid, SharedReminder reminder);
   Future<void> dismiss(BuddyMessage message);
+
+  /// Leaves every group and deletes the profile, inbox and sign-in account.
+  Future<void> deleteAccount();
 }
 
 /// Invite codes: 6 characters without look-alikes (no 0/O, 1/I/L).
@@ -179,6 +182,8 @@ class DisabledBuddyService extends BuddyService {
   Future<void> sendReminder(BuddyGroup group, String toUid, SharedReminder reminder) async {}
   @override
   Future<void> dismiss(BuddyMessage message) async {}
+  @override
+  Future<void> deleteAccount() async {}
 }
 
 /// In-memory study buddy with the same rules as the Firestore version.
@@ -336,5 +341,18 @@ class DemoBuddyService extends BuddyService {
   Future<void> dismiss(BuddyMessage message) async {
     cloud.inboxes[_me?.uid]?.removeWhere((m) => m.id == message.id);
     cloud.changed();
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final me = _need();
+    for (final g in cloud.groups.values.where((g) => g.members.contains(me.uid)).toList()) {
+      await leaveGroup(g);
+    }
+    cloud.profiles.remove(me.uid);
+    cloud.inboxes.remove(me.uid);
+    _me = null;
+    cloud.changed();
+    notifyListeners();
   }
 }

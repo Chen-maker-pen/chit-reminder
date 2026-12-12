@@ -331,4 +331,8 @@ const zh = <String, String>{
   'cloudOcrNo': '仅用手机',
   'cloudOcrOpt': '在云端识别缅甸文截图',
   'cloudOcrOptBody': '只有手机无法识别时，才会把图片发送给 Google Gemini。',
+  'buddyDelete': '删除我的学习伙伴账号',
+  'buddyDeleteConfirm': '这会让你退出所有小组，并从 Chit 服务器删除你的名字、数量、收件箱和登录信息。手机上的提醒会保留。',
+  'buddyDeleted': '学习伙伴账号已删除。',
+  'buddyErrRecentLogin': '为了安全，请重新登录后再删除。',
 };

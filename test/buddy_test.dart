@@ -109,4 +109,15 @@ void main() {
     expect(saved.title, 'Lab report');
     expect(notifier.pending.containsKey(saved.notificationId), isTrue);
   });
+
+  test('deleting the account leaves groups and removes profile and inbox', () async {
+    final g = await aye.createGroup('Lab');
+    await bo.joinGroup(g.code);
+    await aye.sendCheer((await aye.groups().first).single, 'bo');
+    await bo.deleteAccount();
+    expect(bo.availability, BuddyAvailability.signedOut);
+    expect(cloud.profiles.containsKey('bo'), isFalse);
+    expect(cloud.inboxes.containsKey('bo'), isFalse);
+    expect((await aye.groups().first).single.members, ['aye']);
+  });
 }

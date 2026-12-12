@@ -32,6 +32,7 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 60
         && validProgress(request.resource.data.progress)
         && request.resource.data.groups.size() <= 20;
+      allow delete: if signedIn() && uid == me();
     }
 
     match /groups/{groupId} {

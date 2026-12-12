@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chit privacy policy</title>
+<meta name="claude:search" content="Privacy policy for Chit, a chat-to-reminder mobile app, in English, Myanmar and Chinese. Explains what stays on the phone, what Study buddy and optional cloud text reading send to Google Firebase, permissions, and how to delete data. A plain, readable policy page with a language switch.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Myanmar:wght@400;600&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1312);--ink:light-dark(#121816,#e6eeeb);--soft:light-dark(#4f5c58,#a5b3af);--teal:light-dark(#0f766e,#5ed3c2);--band:light-dark(#0f766e,#0f3a35);--line:light-dark(#dbe5e2,#25332f);--mint:light-dark(#e8f5f2,#13211f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"Noto Sans Myanmar","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px}
+header .wrap{padding-top:36px;padding-bottom:32px}
+h1{font-size:clamp(32px,6vw,44px);line-height:1.1;margin:0 0 6px}
+.upd{color:#cfeee8;margin:0}
+.lang{display:inline-flex;gap:4px;background:rgba(255,255,255,.15);border-radius:999px;padding:4px;margin-top:18px}
+.lang button{font:600 16px/1 Inter,"Noto Sans Myanmar","Noto Sans SC",sans-serif;border:0;border-radius:999px;padding:12px 18px;min-height:44px;background:transparent;color:#fff;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:#0f766e}
+.lang button:focus-visible{outline:3px solid #ffb38a;outline-offset:2px}
+.lead{font-size:18px;background:var(--mint);border-radius:14px;padding:18px 20px;margin:28px 0 8px}
+h2{font-size:21px;margin:32px 0 8px;color:var(--teal)}
+ul{padding-left:22px;margin:0}
+li{margin:8px 0}
+.contact{border-top:1px solid var(--line);margin-top:36px;padding:20px 0 48px;color:var(--soft)}
+.contact b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1 id="t">Chit privacy policy</h1>
+  <p class="upd" id="u"></p>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-l="en">English</button><button data-l="my">မြန်မာ</button><button data-l="zh">中文</button>
+  </div>
+</div></header>
+<main class="wrap" id="m"></main>
+<script>
+{
+const T={"en": {"title": "Chit privacy policy", "updated": "Effective 12 December 2026", "lead": "Chit turns chat messages and screenshots into reminders. Your reminders stay on your phone. Nothing leaves it unless you use Study buddy, choose cloud reading for Myanmar screenshots, or share a reminder yourself.", "contactLabel": "Contact", "contact": "Questions or deletion requests: write to the developer at the email shown on the Chit store page.", "sections": [["What stays on your phone", ["Reminders: titles, notes, places, dates, times, repeat settings and time zones.", "Screenshots and pasted text you add, unless you turn on text-only or delete-when-done in Settings.", "Your settings, your Done history (used for streaks and the weekly recap) and the home-screen widget summary.", "Reading English and Chinese text in screenshots, done on the phone by Google ML Kit.", "Ask Chit, which answers from the reminders on your phone."]], ["What leaves your phone, and why", ["<b>Study buddy (optional).<\/b> If you sign in with Google or a phone number, Google Firebase stores your sign-in, the name you choose, your group memberships and simple counts (done today, left today, streak, done this week). Buddies in your groups see your name and those counts. They never see your reminders.", "<b>Cheers and reminders you send to a buddy.<\/b> A reminder you send (title, note, place, date, time) is stored in that buddy's inbox until they save or dismiss it.", "<b>Cloud reading for Myanmar screenshots (optional).<\/b> Your phone cannot read Myanmar script. If you allow it, a screenshot the phone cannot read is sent to Google's Gemini service through Firebase. It is used only to return the text. Under Google's paid terms it is not used to train models. Google may keep it for a limited time to detect abuse.", "<b>Voice input.<\/b> When you tap the microphone in Ask Chit, the phone's own speech service turns your voice into text. On many phones this service sends audio to Google or Apple.", "<b>Sharing a reminder<\/b> through another app sends only the message you see, to the person and app you choose.", "<b>Add to calendar<\/b> opens your calendar app with the event filled in. Chit does not read your calendar."]], ["What Chit does not do", ["No ads and no advertising IDs.", "No analytics or tracking.", "No selling or renting of data.", "No reading of your chats. Chit only sees the screenshots and text you give it."]], ["Permissions", ["Notifications and exact alarms: to alert you on time, also after a restart.", "Photos: only the picture you pick.", "Microphone and speech recognition: only while you use voice in Ask Chit.", "Calendar: to add an event when you tap Add to calendar."]], ["Keeping and deleting", ["Delete a reminder or a screenshot at any time. Settings can delete all saved screenshots at once.", "Uninstalling Chit removes everything stored on the phone.", "Study buddy > menu > Delete my study buddy account removes you from all groups and deletes your profile, counts, inbox and sign-in from Firebase. Reminders on your phone stay.", "If you can no longer open the app, ask the developer by email (see Contact) and the data will be deleted within 30 days."]], ["Services Chit uses", ["Google Firebase Authentication and Cloud Firestore (Study buddy).", "Google Firebase AI Logic with Gemini (cloud reading, only if you allow it).", "Google ML Kit text recognition (on the phone)."]], ["Children", ["Chit is a study and productivity app for teenagers and adults. Study buddy and cloud reading are not meant for children under 13."]], ["Changes", ["If this policy changes, the new version is posted here with a new effective date. Important changes are also shown in the app."]]]}, "my": {"title": "Chit ကိုယ်ရေးအချက်အလက် မူဝါဒ", "updated": "၂၀၂၆ ဒီဇင်ဘာ ၁၂ မှစ၍ အကျိုးသက်ရောက်သည်", "lead": "Chit က chat စာနဲ့ screenshot တွေကို reminder အဖြစ် ပြောင်းပေးပါတယ်။ သင့် reminder တွေက သင့်ဖုန်းထဲမှာပဲ ရှိပါတယ်။ Study buddy သုံးတာ၊ မြန်မာ screenshot ကို cloud နဲ့ ဖတ်ဖို့ ခွင့်ပြုတာ ဒါမှမဟုတ် ကိုယ်တိုင် share လုပ်တာ မဟုတ်ရင် ဘာမှ ဖုန်းအပြင် မထွက်ပါဘူး။", "contactLabel": "ဆက်သွယ်ရန်", "contact": "မေးခွန်း ဒါမှမဟုတ် ဖျက်ပေးဖို့ တောင်းဆိုချက်တွေကို Chit store စာမျက်နှာမှာ ပြထားတဲ့ developer email ကို ပို့ပါ။", "sections": [["ဖုန်းထဲမှာပဲ ကျန်တဲ့အရာ", ["Reminder များ: ခေါင်းစဉ်၊ မှတ်စု၊ နေရာ၊ ရက်၊ အချိန်၊ ထပ်ခါထပ်ခါ ဆက်တင်နဲ့ time zone။", "သင်ထည့်တဲ့ screenshot နဲ့ paste လုပ်တဲ့စာ (ဆက်တင်မှာ စာသားပဲသိမ်း ဒါမှမဟုတ် ပြီးရင်ဖျက် ရွေးထားရင် မသိမ်းပါ)။", "ဆက်တင်များ၊ ပြီးခဲ့တဲ့ မှတ်တမ်း (streak နဲ့ အပတ်စဉ်အတွက်) နဲ့ home-screen widget။", "English နဲ့ တရုတ်စာကို ဖုန်းထဲက Google ML Kit နဲ့ ဖတ်ခြင်း။", "Ask Chit က ဖုန်းထဲက reminder တွေကနေပဲ ဖြေပါတယ်။"]], ["ဖုန်းအပြင် ထွက်တဲ့အရာနဲ့ အကြောင်းရင်း", ["<b>Study buddy (ရွေးချယ်ခွင့်)<\/b> Google ဒါမှမဟုတ် ဖုန်းနံပါတ်နဲ့ ဝင်ရင် Google Firebase က sign-in၊ သင်ရွေးတဲ့နာမည်၊ အုပ်စုဝင်မှုနဲ့ ရိုးရိုးအရေအတွက် (ဒီနေ့ပြီး၊ ကျန်၊ streak၊ ဒီအပတ်ပြီး) ကို သိမ်းပါတယ်။ အုပ်စုထဲက buddy တွေက နာမည်နဲ့ အရေအတွက်ကိုပဲ မြင်ရပြီး reminder တွေကို ဘယ်တော့မှ မမြင်ရပါ။", "<b>Buddy ကို ပို့တဲ့ အားပေးစကားနဲ့ reminder<\/b> ပို့လိုက်တဲ့ reminder (ခေါင်းစဉ်၊ မှတ်စု၊ နေရာ၊ ရက်၊ အချိန်) ကို buddy က သိမ်း ဒါမှမဟုတ် ပယ်တဲ့အထိ သူ့ inbox ထဲမှာ သိမ်းထားပါတယ်။", "<b>မြန်မာ screenshot ကို cloud နဲ့ ဖတ်ခြင်း (ရွေးချယ်ခွင့်)<\/b> ဖုန်းက မြန်မာစာကို မဖတ်နိုင်ပါ။ ခွင့်ပြုထားရင် ဖုန်းမဖတ်နိုင်တဲ့ screenshot ကို Firebase ကနေ Google Gemini ဆီ ပို့ပြီး စာသားပြန်ယူဖို့ပဲ သုံးပါတယ်။ Google ရဲ့ ငွေပေးစနစ် စည်းမျဉ်းအရ model training မှာ မသုံးပါ။ Google က အလွဲသုံးမှု စစ်ဖို့ ခဏတာ သိမ်းထားနိုင်ပါတယ်။", "<b>အသံနဲ့ မေးခြင်း<\/b> Ask Chit မှာ mic နှိပ်ရင် ဖုန်းရဲ့ speech service က အသံကို စာပြောင်းပါတယ်။ ဖုန်းအများစုမှာ ဒီ service က အသံကို Google ဒါမှမဟုတ် Apple ဆီ ပို့ပါတယ်။", "<b>Reminder share လုပ်ခြင်း<\/b> က သင်မြင်ရတဲ့ စာကိုပဲ သင်ရွေးတဲ့ app နဲ့ လူဆီ ပို့ပါတယ်။", "<b>Calendar ထဲထည့်ခြင်း<\/b> က calendar app ကို ဖွင့်ပေးရုံပါ။ Chit က calendar ကို မဖတ်ပါ။"]], ["Chit မလုပ်တဲ့အရာ", ["ကြော်ငြာ မရှိ၊ advertising ID မသုံး။", "Analytics နဲ့ tracking မရှိ။", "Data ကို မရောင်း၊ မငှား။", "သင့် chat တွေကို မဖတ်ပါ။ သင်ပေးတဲ့ screenshot နဲ့ စာကိုပဲ မြင်ပါတယ်။"]], ["ခွင့်ပြုချက်များ", ["Notification နဲ့ exact alarm: အချိန်မှန် သတိပေးဖို့ (ဖုန်းပြန်ဖွင့်ပြီးလည်း)။", "ဓာတ်ပုံ: သင်ရွေးတဲ့ပုံ တစ်ပုံပဲ။", "Microphone နဲ့ speech: Ask Chit မှာ အသံသုံးနေချိန်ပဲ။", "Calendar: Calendar ထဲထည့် ကိုနှိပ်ချိန်ပဲ။"]], ["သိမ်းဆည်းခြင်းနဲ့ ဖျက်ခြင်း", ["Reminder ဒါမှမဟုတ် screenshot ကို အချိန်မရွေး ဖျက်လို့ရပါတယ်။ ဆက်တင်မှာ screenshot အားလုံး တစ်ခါတည်း ဖျက်လို့ရပါတယ်။", "Chit ကို uninstall လုပ်ရင် ဖုန်းထဲက အားလုံး ပျက်ပါတယ်။", "Study buddy > menu > Study buddy account ကို ဖျက်မယ် က အုပ်စုအားလုံးက ထွက်ပြီး Firebase ပေါ်က profile၊ အရေအတွက်၊ inbox နဲ့ sign-in ကို ဖျက်ပါတယ်။ ဖုန်းထဲက reminder တွေ ကျန်ပါတယ်။", "App ကို မဖွင့်နိုင်တော့ရင် developer ကို email ပို့ပါ။ ရက် ၃၀ အတွင်း ဖျက်ပေးပါမယ်။"]], ["Chit သုံးတဲ့ service များ", ["Google Firebase Authentication နဲ့ Cloud Firestore (Study buddy)။", "Google Firebase AI Logic နဲ့ Gemini (ခွင့်ပြုမှသာ cloud ဖတ်ခြင်း)။", "Google ML Kit text recognition (ဖုန်းထဲမှာ)။"]], ["ကလေးများ", ["Chit က ဆယ်ကျော်သက်နဲ့ လူကြီးတွေအတွက် စာလေ့လာရေးနဲ့ အလုပ်စီမံ app ပါ။ Study buddy နဲ့ cloud ဖတ်ခြင်းကို အသက် ၁၃ နှစ်အောက် ကလေးတွေအတွက် ရည်ရွယ်ထားခြင်း မရှိပါ။"]], ["ပြောင်းလဲမှုများ", ["ဒီမူဝါဒ ပြောင်းရင် ဒီမှာ ရက်စွဲအသစ်နဲ့ တင်ပါမယ်။ အရေးကြီးတဲ့ ပြောင်းလဲမှုတွေကို app ထဲမှာလည်း ပြပါမယ်။"]]]}, "zh": {"title": "Chit 隐私政策", "updated": "2026年12月12日起生效", "lead": "Chit 把聊天消息和截图变成提醒。你的提醒只保存在你的手机上。除非你使用学习伙伴、允许在云端识别缅甸文截图，或自己分享提醒，否则任何内容都不会离开手机。", "contactLabel": "联系方式", "contact": "如有疑问或需要删除数据，请发邮件至 Chit 应用商店页面上显示的开发者邮箱。", "sections": [["留在手机上的内容", ["提醒：标题、备注、地点、日期、时间、重复设置和时区。", "你添加的截图和粘贴的文字（如在设置中选择仅保存文字或完成后删除，则不保留）。", "你的设置、完成记录（用于连续天数和每周回顾）以及桌面小组件摘要。", "截图中的英文和中文由手机上的 Google ML Kit 识别。", "问 Chit 只根据手机上的提醒回答。"]], ["会离开手机的内容及原因", ["<b>学习伙伴（可选）。<\/b>用 Google 或手机号登录后，Google Firebase 会保存你的登录信息、你设置的名字、所在小组，以及简单数量（今天完成、今天剩余、连续天数、本周完成）。小组里的伙伴能看到你的名字和这些数量，看不到你的提醒。", "<b>发给伙伴的打气和提醒。<\/b>你发送的提醒（标题、备注、地点、日期、时间）会保存在对方的收件箱，直到对方保存或删除。", "<b>云端识别缅甸文截图（可选）。<\/b>手机无法识别缅甸文。如果你允许，手机识别不了的截图会通过 Firebase 发送到 Google Gemini，只用于返回文字。根据 Google 付费条款，不会用于训练模型。Google 可能会短期保存以防止滥用。", "<b>语音输入。<\/b>在问 Chit 中点麦克风时，由手机自带的语音服务把语音转成文字。很多手机上该服务会把音频发送给 Google 或 Apple。", "<b>分享提醒<\/b>只会把你看到的消息发给你选择的应用和对象。", "<b>加入日历<\/b>只是打开日历应用并填好事件。Chit 不读取你的日历。"]], ["Chit 不会做的事", ["没有广告，不使用广告 ID。", "没有分析或跟踪。", "不出售、不出租数据。", "不读取你的聊天记录，只处理你主动提供的截图和文字。"]], ["权限", ["通知和精确闹钟：按时提醒，重启后也有效。", "照片：只读取你选择的那张图片。", "麦克风和语音识别：仅在问 Chit 使用语音时。", "日历：仅在点\"加入日历\"时添加事件。"]], ["保存与删除", ["随时可以删除提醒或截图。设置中可以一次删除所有截图。", "卸载 Chit 会删除手机上的全部数据。", "学习伙伴 > 菜单 > 删除我的学习伙伴账号，会让你退出所有小组，并从 Firebase 删除你的资料、数量、收件箱和登录信息。手机上的提醒会保留。", "如果无法再打开应用，请发邮件给开发者，数据将在 30 天内删除。"]], ["Chit 使用的服务", ["Google Firebase Authentication 和 Cloud Firestore（学习伙伴）。", "Google Firebase AI Logic 与 Gemini（仅在你允许时用于云端识别）。", "Google ML Kit 文字识别（在手机上）。"]], ["儿童", ["Chit 是面向青少年和成人的学习与效率应用。学习伙伴和云端识别不面向 13 岁以下儿童。"]], ["变更", ["如本政策有变更，新版本会以新的生效日期发布在这里。重要变更也会在应用内提示。"]]]}};
+let lang='en';
+try{const v=localStorage.getItem('chit-privacy-lang');if(v in T)lang=v}catch(e){}
+function render(){
+  const d=T[lang];
+  document.documentElement.lang=lang==='zh'?'zh-Hans':lang;
+  for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',b.dataset.l===lang);
+  document.getElementById('t').textContent=d.title;
+  document.getElementById('u').textContent=d.updated;
+  document.getElementById('m').innerHTML='<p class="lead"></p>'+d.sections.map(([h,items])=>'<section><h2></h2><ul>'+items.map(i=>'<li>'+i+'</li>').join('')+'</ul></section>').join('')+'<p class="contact"><b></b><br><span></span></p>';
+  const m=document.getElementById('m');
+  m.querySelector('.lead').textContent=d.lead;
+  m.querySelectorAll('h2').forEach((h,i)=>h.textContent=d.sections[i][0]);
+  m.querySelector('.contact b').textContent=d.contactLabel;
+  m.querySelector('.contact span').textContent=d.contact;
+}
+for(const b of document.querySelectorAll('[data-l]'))b.addEventListener('click',()=>{lang=b.dataset.l;try{localStorage.setItem('chit-privacy-lang',lang)}catch(e){}render()});
+render();
+}
+</script>
+</body>
+</html>

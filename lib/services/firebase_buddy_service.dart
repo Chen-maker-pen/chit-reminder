@@ -332,6 +332,31 @@ class FirebaseBuddyService extends BuddyService {
       _send(group, toUid, 'reminder', reminder);
 
   @override
+  Future<void> deleteAccount() => _guard(() async {
+        final u = _need();
+        final groups = await _groups.where('members', arrayContains: u.uid).get();
+        for (final g in groups.docs) {
+          await g.reference.update({
+            'members': FieldValue.arrayRemove([u.uid])
+          });
+        }
+        final inbox = await _inbox(u.uid).get();
+        for (final d in inbox.docs) {
+          await d.reference.delete();
+        }
+        await _profiles.doc(u.uid).delete();
+        try {
+          await u.delete();
+        } on FirebaseAuthException catch (e) {
+          // Firebase asks for a fresh sign-in before deleting an old session.
+          if (e.code != 'requires-recent-login') rethrow;
+          await signOut();
+          throw const BuddyException('buddyErrRecentLogin');
+        }
+        await signOut();
+      });
+
+  @override
   Future<void> dismiss(BuddyMessage message) => _guard(() async {
         await _inbox(_need().uid).doc(message.id).delete();
       });
