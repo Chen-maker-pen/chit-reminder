@@ -195,6 +195,14 @@ class SettingsScreen extends StatelessWidget {
         ),
 
         SectionHeader(s('about')),
+        if (app.recognizer.uploadsImage)
+          SwitchListTile(
+            secondary: const Icon(Icons.cloud_outlined),
+            title: Text(s('cloudOcrOpt')),
+            subtitle: Text(s('cloudOcrOptBody')),
+            value: p.cloudOcr ?? false,
+            onChanged: (v) => app.updatePrefs((p) => p.cloudOcr = v),
+          ),
         ListTile(
           leading: const Icon(Icons.document_scanner_outlined),
           title: Text(s('ocrProvider', {'name': app.recognizer.name})),

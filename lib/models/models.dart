@@ -262,6 +262,7 @@ class Preferences {
     this.checkIns = true,
     this.celebrate = true,
     this.weeklyRecap = true,
+    this.cloudOcr,
   });
 
   AlertMode defaultAlert;
@@ -286,6 +287,9 @@ class Preferences {
   /// Sunday-evening "your week" notification.
   bool weeklyRecap;
 
+  /// Cloud text reading for Myanmar screenshots: null until the user is asked.
+  bool? cloudOcr;
+
   Map<String, Object?> toJson() => {
         'defaultAlert': defaultAlert.name,
         'preview': preview.name,
@@ -298,6 +302,7 @@ class Preferences {
         'checkIns': checkIns,
         'celebrate': celebrate,
         'weeklyRecap': weeklyRecap,
+        'cloudOcr': ?cloudOcr,
       };
 
   factory Preferences.fromJson(Map<String, Object?> j) => Preferences(
@@ -314,5 +319,6 @@ class Preferences {
         checkIns: (j['checkIns'] as bool?) ?? true,
         celebrate: (j['celebrate'] as bool?) ?? true,
         weeklyRecap: (j['weeklyRecap'] as bool?) ?? true,
+        cloudOcr: j['cloudOcr'] as bool?,
       );
 }

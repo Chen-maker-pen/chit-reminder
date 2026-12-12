@@ -58,8 +58,18 @@ class _PreviewScreenState extends State<PreviewScreen> {
   Future<void> _read() async {
     final app = AppScope.read(context);
     setState(() => _stage = _Stage.reading);
-    final recognizer = app.recognizer;
+    // A sample chat (Add > examples) is read from its sample text; a real
+    // picture goes to the app's recognizer.
+    TextRecognizer recognizer = app.recognizer;
+    if (widget.sample != null && recognizer is! SampleTextRecognizer) {
+      recognizer = SampleTextRecognizer(sampleId: _sampleId);
+    }
     if (recognizer is SampleTextRecognizer) recognizer.sampleId = _sampleId;
+    if (recognizer.uploadsImage && app.prefs.cloudOcr == null) {
+      final allow = await _askCloud();
+      if (!mounted) return;
+      await app.updatePrefs((p) => p.cloudOcr = allow);
+    }
     final result = await recognizer.read(_imagePath ?? '');
     if (!mounted) return;
     _result = result;
@@ -72,6 +82,24 @@ class _PreviewScreenState extends State<PreviewScreen> {
     }
   }
 
+  Future<bool> _askCloud() async {
+    final s = S.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.cloud_outlined),
+        title: Text(s('cloudOcrTitle')),
+        content: Text(s('cloudOcrBody')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s('cloudOcrNo'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s('cloudOcrAllow'))),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
   void _goReview() {
     setState(() => _stage = _Stage.preview);
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -79,7 +107,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
         kind: SourceKind.screenshot,
         text: _result!.text,
         imagePath: _imagePath,
-        sample: widget.sample ?? sampleChats.firstWhere((s) => s.id == _sampleId),
+        sample: widget.sample ??
+            (AppScope.read(context).recognizer is SampleTextRecognizer
+                ? sampleChats.firstWhere((s) => s.id == _sampleId)
+                : null),
       ),
     ));
   }

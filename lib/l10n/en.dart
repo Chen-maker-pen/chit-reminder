@@ -170,7 +170,7 @@ const en = <String, String>{
   'imagesDeleted': 'Screenshots deleted',
   'about': 'About',
   'ocrProvider': 'Text reading: {name}',
-  'privacyNote': 'Everything stays on this phone. No account needed.',
+  'privacyNote': 'Your reminders stay on this phone. Study buddy shares only your name and counts.',
   // Notifications
   'notifDue': 'Due {when}',
   'notifTapToOpen': 'Tap to open',
@@ -335,4 +335,10 @@ const en = <String, String>{
   'buddyErrNetwork': 'Couldn\'t connect. Check the internet and try again.',
   'buddyErrSignIn': 'Sign-in didn\'t finish. Try again.',
   'buddyErrPhone': 'Enter the number with country code, like +95 9 1234 5678.',
+  'cloudOcrTitle': 'Read Myanmar text in the cloud?',
+  'cloudOcrBody': 'Your phone can read English and Chinese by itself, but not Myanmar. To read Myanmar screenshots, Chit sends the picture to Google\'s Gemini service, which reads it and keeps nothing for training. You can change this in Settings.',
+  'cloudOcrAllow': 'Allow',
+  'cloudOcrNo': 'Phone only',
+  'cloudOcrOpt': 'Read Myanmar screenshots in the cloud',
+  'cloudOcrOptBody': 'Pictures go to Google Gemini only when your phone cannot read them.',
 };

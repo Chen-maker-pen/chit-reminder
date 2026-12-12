@@ -47,3 +47,13 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 screenshots/out/
+
+# Secrets and per-developer Firebase config: never commit
+/android/key.properties
+*.jks
+*.keystore
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
+/ios/firebase_app_id_file.json
+/lib/firebase_options.dart
+.env

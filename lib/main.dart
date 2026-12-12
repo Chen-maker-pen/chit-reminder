@@ -11,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'app_state.dart';
 import 'data/reminder_store.dart';
+import 'extraction/ocr.dart';
 import 'extraction/text_recognizer.dart';
 import 'l10n/strings.dart';
 import 'models/models.dart';
@@ -42,7 +43,7 @@ Future<String> _deviceZone() async {
   }
 }
 
-Future<AppState> _buildState({BuddyService? buddy}) async {
+Future<AppState> _buildState({BuddyService? buddy, TextRecognizer? recognizer}) async {
   tzdata.initializeTimeZones();
   final zone = await _deviceZone();
   tz.setLocalLocation(tz.getLocation(zone));
@@ -50,7 +51,7 @@ Future<AppState> _buildState({BuddyService? buddy}) async {
   return AppState(
     store: FileReminderStore(dir),
     notifier: LocalNotifier(backgroundHandler: notificationActionInBackground),
-    recognizer: SampleTextRecognizer(),
+    recognizer: recognizer ?? SampleTextRecognizer(),
     deviceZone: zone,
     onChanged: WidgetService.update,
     buddy: buddy,
@@ -101,7 +102,16 @@ void _openShared(List<SharedMediaFile> files) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Study buddy needs Firebase; without its config files the app runs as before.
-  final app = await _buildState(buddy: await FirebaseBuddyService.create());
+  final buddy = await FirebaseBuddyService.create();
+  late final AppState app;
+  final recognizer = HybridTextRecognizer(
+    onDevice: MlKitTextRecognizer(),
+    // Cloud reading needs Firebase and a build with CHIT_CLOUD_OCR=true.
+    cloud: cloudOcrEnabled && buddy.availability != BuddyAvailability.notConfigured ? GeminiTextRecognizer() : null,
+    cloudAllowed: () => app.prefs.cloudOcr == true,
+    expectMyanmar: () => S.codeFor(app.prefs.language) == 'my',
+  );
+  app = await _buildState(buddy: buddy, recognizer: recognizer);
 
   void openDetail(String id) {
     final nav = navigatorKey.currentState;
