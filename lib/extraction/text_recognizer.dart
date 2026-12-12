@@ -27,6 +27,7 @@ class SampleChat {
     required this.id,
     required this.labelEn,
     required this.labelMy,
+    required this.labelZh,
     required this.sender,
     required this.messages,
     this.status = OcrStatus.ok,
@@ -36,7 +37,10 @@ class SampleChat {
   final String id;
   final String labelEn;
   final String labelMy;
+  final String labelZh;
   final String sender;
+
+  String label(String lang) => lang == 'my' ? labelMy : lang == 'zh' ? labelZh : labelEn;
   final List<String> messages;
   final OcrStatus status;
   final double confidence;
@@ -50,6 +54,7 @@ const sampleChats = <SampleChat>[
     id: 'clear',
     labelEn: 'Clear date and time',
     labelMy: 'ရက်နဲ့အချိန် ရှင်းတယ်',
+    labelZh: '日期时间清楚',
     sender: 'Class rep',
     messages: [
       'Assignment 2 ကို ၂၀.၁၂.၂၀၂၆ ည ၁၁:၅၉ နောက်ဆုံးတင်ရမယ်။',
@@ -60,6 +65,7 @@ const sampleChats = <SampleChat>[
     id: 'unclear',
     labelEn: 'Unclear date (03/04)',
     labelMy: 'ရက်မရှင်း (03/04)',
+    labelZh: '日期不清楚 (03/04)',
     sender: 'Tutor',
     messages: [
       'Midterm presentation 03/04 မှာ ရှိမယ်။',
@@ -70,6 +76,7 @@ const sampleChats = <SampleChat>[
     id: 'two',
     labelEn: 'Two tasks (lab + report)',
     labelMy: 'လုပ်စရာ နှစ်ခု (Lab + Report)',
+    labelZh: '两个任务（实验 + 报告）',
     sender: 'Study group',
     messages: [
       'မနက်ဖြန် ၉ နာရီ lab ရှိတယ်။ ID card ယူခဲ့ပါ။ Report ကို Friday 5 PM နောက်ဆုံးတင်ရမယ်။',
@@ -79,6 +86,7 @@ const sampleChats = <SampleChat>[
     id: 'shift',
     labelEn: 'Work shift (English)',
     labelMy: 'အလုပ် shift (English)',
+    labelZh: '换班通知（英文）',
     sender: 'Manager',
     messages: [
       'Hi all, shift change: Saturday 2 PM - 10 PM at Block B2.',
@@ -86,9 +94,21 @@ const sampleChats = <SampleChat>[
     ],
   ),
   SampleChat(
+    id: 'chinese',
+    labelEn: 'Chinese group chat',
+    labelMy: 'တရုတ် group chat',
+    labelZh: '中文群聊',
+    sender: '学习小组',
+    messages: [
+      '明天上午9点实验课，记得带学生证。',
+      '报告周五下午5点前提交。',
+    ],
+  ),
+  SampleChat(
     id: 'blurry',
     labelEn: 'Blurry picture',
     labelMy: 'ပုံဝါးနေ',
+    labelZh: '模糊的图片',
     sender: 'Family',
     messages: ['ည ၈ နာရီ အမေ့ဆီ ဖုန်းဆက်ဖို့ မမေ့နဲ့'],
     status: OcrStatus.blurry,
@@ -98,6 +118,7 @@ const sampleChats = <SampleChat>[
     id: 'failed',
     labelEn: 'Unreadable picture',
     labelMy: 'ဖတ်မရတဲ့ပုံ',
+    labelZh: '无法读取的图片',
     sender: '—',
     messages: [],
     status: OcrStatus.failed,

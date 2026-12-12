@@ -22,6 +22,21 @@ String normalizeDigits(String input) {
 
 enum DayPeriod { am, pm }
 
+/// A number written as digits or Chinese numerals (五, 十二, 二十五, 两).
+const _cnNum = r'(\d{1,2}|[零一二两三四五六七八九十]{1,3})';
+
+int? cnToInt(String s) {
+  final d = int.tryParse(s);
+  if (d != null) return d;
+  const digits = {'零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9};
+  if (!s.contains('十')) return s.length == 1 ? digits[s] : null;
+  final parts = s.split('十');
+  final tens = parts[0].isEmpty ? 1 : digits[parts[0]];
+  final ones = parts.length < 2 || parts[1].isEmpty ? 0 : digits[parts[1]];
+  if (tens == null || ones == null) return null;
+  return tens * 10 + ones;
+}
+
 class TextSpan {
   const TextSpan(this.start, this.end);
   final int start;
@@ -154,6 +169,7 @@ class DateTimeParser {
       'သဘက်ခါ': 2, 'သန်ဘက်ခါ': 2, 'မနက်ဖြန်': 1, 'မနက်ဖန်': 1,
       'နက်ဖြန်': 1, 'ဒီနေ့': 0, 'ယနေ့': 0, 'ဒီည': 0, 'ဒီညနေ': 0,
       'ဒီမနက်': 0, 'ဒီနေ့ည': 0,
+      '大后天': 3, '後天': 2, '后天': 2, '明天': 1, '明日': 1, '今天': 0, '今日': 0, '今晚': 0,
     };
     final relRe = RegExp('(?<![A-Za-z])(${_alt(relWords.keys)})(?![A-Za-z])',
         caseSensitive: false);
@@ -228,6 +244,45 @@ class DateTimeParser {
         dates.add(_DateMatch(span, m.group(0)!, date: d, relative: year == null));
         take(span);
       }
+    }
+
+    // ---- Chinese dates: 12月20日, 20号
+    final cnMdRe = RegExp('$_cnNum月$_cnNum[日号號]?');
+    for (final m in cnMdRe.allMatches(norm)) {
+      final span = TextSpan(m.start, m.end);
+      if (!free(span)) continue;
+      final month = cnToInt(m.group(1)!);
+      final day = cnToInt(m.group(2)!);
+      if (month == null || day == null) continue;
+      final d = _resolveYear(day, month, null, baseDay);
+      if (d == null) continue;
+      dates.add(_DateMatch(span, m.group(0)!, date: d, relative: true));
+      take(span);
+    }
+    final cnDayRe = RegExp('(?<![月\\d])$_cnNum[号號]');
+    for (final m in cnDayRe.allMatches(norm)) {
+      final span = TextSpan(m.start, m.end);
+      if (!free(span)) continue;
+      final day = cnToInt(m.group(1)!);
+      if (day == null) continue;
+      var d = _validDate(baseDay.year, baseDay.month, day);
+      if (d != null && d.isBefore(baseDay)) d = _validDate(baseDay.year, baseDay.month + 1, day);
+      if (d == null) continue;
+      dates.add(_DateMatch(span, m.group(0)!, date: d, relative: true));
+      take(span);
+    }
+
+    // ---- Chinese weekdays: 周五, 星期五, 礼拜天, 下周一
+    final cnWdRe = RegExp('(下周|下星期|下礼拜|下個星期|下个星期|这周|這週|本周|这个星期)?(?:周|週|星期|礼拜|禮拜)([一二三四五六日天1-7])');
+    for (final m in cnWdRe.allMatches(norm)) {
+      final span = TextSpan(m.start, m.end);
+      if (!free(span)) continue;
+      const map = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7};
+      final wd = map[m.group(2)!] ?? int.parse(m.group(2)!);
+      var delta = (wd - baseDay.weekday) % 7;
+      if ((m.group(1) ?? '').startsWith('下')) delta = 8 - baseDay.weekday + wd - 1;
+      dates.add(_DateMatch(span, m.group(0)!, date: baseDay.add(Duration(days: delta)), relative: true));
+      take(span);
     }
 
     // ---- Myanmar month names: ဒီဇင်ဘာ ၁၅ ရက်, ၁၅ ဒီဇင်ဘာ
@@ -312,6 +367,8 @@ class DateTimeParser {
       RegExp(
           r'(?:(?<![A-Za-z])(?:tonight|morning|evening|night)|ညနေ|ည|မနက်)\s*(\d{1,2})(?![\d:/\-.]|\s*(?:ရက်|[ap]\.?m))',
           caseSensitive: false),
+      // 下午5点, 晚上八点半, 9点30分
+      RegExp('$_cnNum\\s*[点點时時](?:\\s*(半|$_cnNum)\\s*分?)?'),
     ];
     for (var i = 0; i < timeRes.length; i++) {
       for (final m in timeRes[i].allMatches(norm)) {
@@ -333,6 +390,15 @@ class DateTimeParser {
           if (m.group(3) != null) minute = int.parse(m.group(3)!);
         } else if (i == 4) {
           hour = int.parse((m.group(1) ?? m.group(2))!);
+        } else if (i == 6) {
+          final h = cnToInt(m.group(1)!);
+          if (h == null) continue;
+          hour = h;
+          if (m.group(2) == '半') {
+            minute = 30;
+          } else if (m.group(3) != null) {
+            minute = cnToInt(m.group(3)!) ?? 0;
+          }
         } else {
           // Only the number is the time; the period word is read below.
           hour = int.parse(m.group(1)!);
@@ -372,7 +438,8 @@ class DateTimeParser {
     bool nightWord = false;
     final periodRe = RegExp(
         '(?<![A-Za-z])(morning|afternoon|evening|night|tonight)(?![A-Za-z])'
-        '|(နံနက်|မနက်|နေ့လည်|နေ့ခင်း|မွန်းလွဲ|ညနေ|ညဘက်|ည)',
+        '|(နံနက်|မနက်|နေ့လည်|နေ့ခင်း|မွန်းလွဲ|ညနေ|ညဘက်|ည)'
+        '|(上午|早上|早晨|凌晨|中午|下午|傍晚|晚上|今晚)',
         caseSensitive: false);
     final periodSpans = <TextSpan>[];
     for (final m in periodRe.allMatches(norm)) {
@@ -383,10 +450,10 @@ class DateTimeParser {
       if (w == 'မနက်' && norm.startsWith('ဖြန်', m.end)) continue;
       if (w == 'မနက်' && norm.startsWith('ဖန်', m.end)) continue;
       final p = switch (w) {
-        'morning' || 'နံနက်' || 'မနက်' => DayPeriod.am,
+        'morning' || 'နံနက်' || 'မနက်' || '上午' || '早上' || '早晨' || '凌晨' => DayPeriod.am,
         _ => DayPeriod.pm,
       };
-      if (w == 'night' || w == 'tonight' || w == 'ည' || w == 'ညဘက်') {
+      if (w == 'night' || w == 'tonight' || w == 'ည' || w == 'ညဘက်' || w == '晚上' || w == '今晚') {
         nightWord = true;
       }
       sentencePeriod ??= p;

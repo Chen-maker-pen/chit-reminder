@@ -57,6 +57,68 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
 
+        SectionHeader(s('assistant')),
+        SwitchListTile(
+          secondary: const Icon(Icons.wb_sunny_outlined),
+          title: Text(s('dailyBriefOpt')),
+          subtitle: Text(s('dailyBriefBody')),
+          value: p.dailyBrief,
+          onChanged: (v) => app.updatePrefs((p) => p.dailyBrief = v),
+        ),
+        if (p.dailyBrief)
+          ListTile(
+            leading: const SizedBox(width: 24),
+            title: Text(s('briefTimeOpt', {'time': s.time(p.briefHour, p.briefMinute)})),
+            trailing: const Icon(Icons.edit_outlined, size: 18),
+            onTap: () async {
+              final t = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay(hour: p.briefHour, minute: p.briefMinute),
+              );
+              if (t != null) {
+                await app.updatePrefs((p) => p
+                  ..briefHour = t.hour
+                  ..briefMinute = t.minute);
+              }
+            },
+          ),
+        SwitchListTile(
+          secondary: const Icon(Icons.lightbulb_outline),
+          title: Text(s('prepOpt')),
+          subtitle: Text(s('prepToggleBody')),
+          value: p.prepReminders,
+          onChanged: (v) => app.updatePrefs((p) => p.prepReminders = v),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.help_outline),
+          title: Text(s('checkInOpt')),
+          subtitle: Text(s('checkInOptBody')),
+          value: p.checkIns,
+          onChanged: (v) => app.updatePrefs((p) => p.checkIns = v),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.celebration_outlined),
+          title: Text(s('celebrateOpt')),
+          value: p.celebrate,
+          onChanged: (v) => app.updatePrefs((p) => p.celebrate = v),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.insights_outlined),
+          title: Text(s('weeklyRecapOpt')),
+          value: p.weeklyRecap,
+          onChanged: (v) => app.updatePrefs((p) => p.weeklyRecap = v),
+        ),
+        ListTile(
+          leading: const Icon(Icons.widgets_outlined),
+          title: Text(s('widgetOpt')),
+          subtitle: Text(s('widgetOptBody')),
+        ),
+        ListTile(
+          leading: const Icon(Icons.groups_2_outlined),
+          title: Text(s('studyBuddy')),
+          subtitle: Text(s('studyBuddyBody')),
+        ),
+
         SectionHeader(s('preview')),
         radios<NotificationPreview>(
           [
@@ -89,6 +151,7 @@ class SettingsScreen extends StatelessWidget {
             (AppLanguage.system, s('lang_system')),
             (AppLanguage.english, s('lang_english')),
             (AppLanguage.myanmar, s('lang_myanmar')),
+            (AppLanguage.chinese, s('lang_chinese')),
           ],
           p.language,
           (v) => app.updatePrefs((p) => p.language = v),

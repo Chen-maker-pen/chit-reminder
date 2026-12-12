@@ -1,5 +1,6 @@
 import '../extraction/task_extractor.dart';
 import '../parsing/date_time_parser.dart';
+import '../services/insights.dart';
 import '../services/reminder_time.dart';
 import 'models.dart';
 
@@ -23,7 +24,9 @@ class ReminderDraft {
     this.needsAmPm = false,
     this.dateOptions = const [],
     this.multipleTimes = false,
-  });
+    this.repeat = Repeat.none,
+    bool? prep,
+  }) : prep = prep ?? looksBig(title);
 
   factory ReminderDraft.fromSuggestion(SuggestedTask t, AlertMode defaultAlert) {
     final d = ReminderDraft(
@@ -32,6 +35,7 @@ class ReminderDraft {
       location: t.location,
       sentence: t.sentence,
       alertMode: defaultAlert,
+      prep: looksBig(t.title),
     );
     d.applyParse(t.parse);
     return d;
@@ -46,6 +50,8 @@ class ReminderDraft {
         minute: r.due?.minute,
         alertMode: r.alertMode,
         customAlert: r.customAlert,
+        repeat: r.repeat,
+        prep: r.prep,
       )..existing = r;
 
   bool selected;
@@ -57,6 +63,10 @@ class ReminderDraft {
   int? minute;
   AlertMode alertMode;
   LocalDateTime? customAlert;
+  Repeat repeat;
+
+  /// Early "get started" nudge; on by default for big work (report, exam…).
+  bool prep;
 
   /// The sentence this came from, and the words that gave the date/time.
   String? sentence;
@@ -168,7 +178,9 @@ class ReminderDraft {
       ..location = (location?.trim().isEmpty ?? true) ? null : location!.trim()
       ..due = due
       ..alertMode = alertMode
-      ..customAlert = alertMode == AlertMode.custom ? customAlert : null;
+      ..customAlert = alertMode == AlertMode.custom ? customAlert : null
+      ..repeat = due == null ? Repeat.none : repeat
+      ..prep = prep;
     return r;
   }
 }

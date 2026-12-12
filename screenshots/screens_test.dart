@@ -11,11 +11,15 @@ import 'package:chit_reminder/l10n/strings.dart';
 import 'package:chit_reminder/main.dart';
 import 'package:chit_reminder/models/models.dart';
 import 'package:chit_reminder/screens/add_screen.dart';
+import 'package:chit_reminder/screens/ask_screen.dart';
+import 'package:chit_reminder/screens/import_screen.dart';
+import 'package:chit_reminder/screens/recap_screen.dart';
 import 'package:chit_reminder/screens/detail_screen.dart';
 import 'package:chit_reminder/screens/edit_screen.dart';
 import 'package:chit_reminder/screens/preview_screen.dart';
 import 'package:chit_reminder/screens/review_screen.dart';
 import 'package:chit_reminder/services/notification_service.dart';
+import 'package:chit_reminder/services/share_codec.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +49,8 @@ void main() {
       'screenshots/NotoSansMyanmar-Regular.ttf',
       'screenshots/NotoSansMyanmar-SemiBold.ttf',
     ]);
+    await _loadFont('ZenHei', ['/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc']);
+    await _loadFont('NotoEmoji', ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf']);
   });
 
   // Saturday 12 Dec 2026, 10:00 in Kuala Lumpur.
@@ -52,7 +58,7 @@ void main() {
   late AppState app;
   late FakeNotifier notifier;
 
-  Future<void> boot(WidgetTester tester, bool myanmar,
+  Future<void> boot(WidgetTester tester, String lang,
       {bool granted = true, Duration ocrDelay = Duration.zero, bool tall = false}) async {
     // Drawn shadows instead of the test framework's black outlines.
     debugDisableShadows = false;
@@ -72,11 +78,15 @@ void main() {
       clock: () => now,
     );
     await app.load();
-    app.prefs.language = myanmar ? AppLanguage.myanmar : AppLanguage.english;
+    app.prefs.language = switch (lang) {
+      'my' => AppLanguage.myanmar,
+      'zh' => AppLanguage.chinese,
+      _ => AppLanguage.english,
+    };
   }
 
   Future<void> show(WidgetTester tester) async {
-    await tester.pumpWidget(ChitApp(state: app, fontFallback: const ['NotoSansMyanmar']));
+    await tester.pumpWidget(ChitApp(state: app, fontFallback: const ['NotoSansMyanmar', 'ZenHei', 'NotoEmoji']));
     await tester.pumpAndSettle();
   }
 
@@ -94,85 +104,102 @@ void main() {
       expectLater(find.byType(ChitApp), matchesGoldenFile('out/$name.png'));
 
   /// Typical data: one overdue, two today, a few later, one undated, one done.
-  Future<void> seed() async {
+  /// Titles follow the language, as a real user's chats would.
+  late Map<String, String> ids;
+  Future<void> seed(String lang) async {
+    final zh = lang == 'zh';
+    String t(String other, String chinese) => zh ? chinese : other;
     final src = app.newSource(SourceKind.screenshot,
-        text: sampleChats.firstWhere((s) => s.id == 'two').text)
+        text: sampleChats.firstWhere((s) => s.id == (zh ? 'chinese' : 'two')).text)
       ..sentOn = DateTime(2026, 12, 12)
       ..sentOnConfirmed = true;
     final items = await app.saveNew([
-      app.newReminder(title: 'Library book ပြန်အပ်ရန်')
+      app.newReminder(title: t('Library book ပြန်အပ်ရန်', '还图书馆的书'))
         ..due = const LocalDateTime(2026, 12, 11, 17, 0)
         ..alertMode = AlertMode.hour1,
-      app.newReminder(title: 'Lab တက်ရန်', sourceId: src.id)
+      app.newReminder(title: t('Lab တက်ရန်', '上实验课'), sourceId: src.id)
         ..due = const LocalDateTime(2026, 12, 12, 14, 0)
-        ..note = 'ID card ယူခဲ့ပါ'
+        ..note = t('ID card ယူခဲ့ပါ', '记得带学生证')
         ..location = 'Block B2'
         ..alertMode = AlertMode.min15,
-      app.newReminder(title: 'အမေ့ဆီ ဖုန်းဆက်ရန်')
+      app.newReminder(title: t('အမေ့ဆီ ဖုန်းဆက်ရန်', '给妈妈打电话'))
         ..due = const LocalDateTime(2026, 12, 12, 20, 0)
         ..alertMode = AlertMode.atTime,
-      app.newReminder(title: 'Report တင်ရန်', sourceId: src.id)
+      app.newReminder(title: t('Report တင်ရန်', '提交报告'), sourceId: src.id)
         ..due = const LocalDateTime(2026, 12, 18, 17, 0)
+        ..prep = true
         ..alertMode = AlertMode.day1,
-      app.newReminder(title: 'Assignment 2 တင်ရန်')
+      app.newReminder(title: t('Assignment 2 တင်ရန်', '提交作业2'))
         ..due = const LocalDateTime(2026, 12, 20, 23, 59)
-        ..note = 'PDF နဲ့ပဲ တင်ပါ'
+        ..note = t('PDF နဲ့ပဲ တင်ပါ', '只能交PDF')
+        ..prep = true
         ..alertMode = AlertMode.hour1,
-      app.newReminder(title: 'Shift change')
+      app.newReminder(title: t('Shift change', '换班'))
         ..due = const LocalDateTime(2026, 12, 13, 14, 0)
         ..location = 'Block B2'
+        ..repeat = Repeat.weekly
         ..alertMode = AlertMode.hour1,
-      app.newReminder(title: 'ကျောင်းလခ ပေးရန်'),
-      app.newReminder(title: 'Midterm slides ပို့ရန်')..due = const LocalDateTime(2026, 12, 10, 9, 0),
+      app.newReminder(title: t('ကျောင်းလခ ပေးရန်', '交学费')),
+      app.newReminder(title: t('Midterm slides ပို့ရန်', '发期中幻灯片'))..due = const LocalDateTime(2026, 12, 10, 9, 0),
     ], source: src);
+    ids = {
+      'lab': items[1].id,
+      'report': items[3].id,
+      'shift': items[5].id,
+      'midterm': items[7].id,
+    };
+    // A good week behind us, for the streak and the recap.
+    for (final (d, h) in [(6, 9), (6, 15), (7, 11), (8, 10), (8, 19), (8, 21), (9, 13), (10, 9), (10, 16), (11, 18)]) {
+      app.data.completions.add(Completion(DateTime.utc(2026, 12, d, h), title: 'x'));
+    }
     await app.markDone(items.last.id);
   }
 
-  for (final myanmar in [false, true]) {
-    final l = myanmar ? 'my' : 'en';
+  for (final l in ['en', 'my', 'zh']) {
+    final zh = l == 'zh';
 
     testWidgets('$l 01 today first use', (t) async {
-      await boot(t, myanmar);
+      await boot(t, l);
       await show(t);
       await snap('${l}_01_today_empty');
     });
 
     testWidgets('$l 02 today items', (t) async {
-      await boot(t, myanmar);
-      await seed();
+      await boot(t, l);
+      await seed(l);
       await show(t);
       await snap('${l}_02_today_items');
     });
 
     testWidgets('$l 03 today notifications off', (t) async {
-      await boot(t, myanmar, granted: false);
-      await seed();
+      await boot(t, l, granted: false);
+      await seed(l);
       await show(t);
       await snap('${l}_03_today_notifications_off');
     });
 
     testWidgets('$l 04 add', (t) async {
-      await boot(t, myanmar);
+      await boot(t, l);
       await show(t);
       await push(t, const AddScreen());
       await t.tap(find.byIcon(Icons.content_paste).first);
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'Report တင်ဖို့ မမေ့နဲ့။ Friday 5 PM နောက်ဆုံး');
+      await t.enterText(find.byType(TextField), zh ? '报告周五下午5点前提交，别忘了。' : 'Report တင်ဖို့ မမေ့နဲ့။ Friday 5 PM နောက်ဆုံး');
       await t.pumpAndSettle();
       await snap('${l}_04_add_pasted');
     });
 
     testWidgets('$l 05 preview', (t) async {
-      await boot(t, myanmar);
+      await boot(t, l);
       await show(t);
-      await push(t, PreviewScreen(sample: sampleChats.firstWhere((s) => s.id == 'two')));
+      await push(t, PreviewScreen(sample: sampleChats.firstWhere((s) => s.id == (zh ? 'chinese' : 'two'))));
       await snap('${l}_05_preview');
     });
 
     testWidgets('$l 06 preview reading', (t) async {
-      await boot(t, myanmar, ocrDelay: const Duration(seconds: 5));
+      await boot(t, l, ocrDelay: const Duration(seconds: 5));
       await show(t);
-      await push(t, PreviewScreen(sample: sampleChats.firstWhere((s) => s.id == 'two')));
+      await push(t, PreviewScreen(sample: sampleChats.firstWhere((s) => s.id == (zh ? 'chinese' : 'two'))));
       await t.tap(find.byIcon(Icons.document_scanner_outlined));
       await t.pump(const Duration(milliseconds: 300));
       await snap('${l}_06_preview_reading');
@@ -182,7 +209,7 @@ void main() {
 
     for (final id in ['blurry', 'failed']) {
       testWidgets('$l 07 preview $id', (t) async {
-        await boot(t, myanmar);
+        await boot(t, l);
         await show(t);
         await push(t, PreviewScreen(sample: sampleChats.firstWhere((s) => s.id == id)));
         await t.tap(find.byIcon(Icons.document_scanner_outlined));
@@ -192,9 +219,9 @@ void main() {
     }
 
     testWidgets('$l 08 review two tasks', (t) async {
-      await boot(t, myanmar, tall: true);
+      await boot(t, l, tall: true);
       await show(t);
-      final s = sampleChats.firstWhere((s) => s.id == 'two');
+      final s = sampleChats.firstWhere((s) => s.id == (zh ? 'chinese' : 'two'));
       await push(t, ReviewScreen(kind: SourceKind.screenshot, text: s.text, sample: s));
       await t.tap(find.byIcon(Icons.image_outlined)); // keep layout stable
       await t.pumpAndSettle();
@@ -202,7 +229,7 @@ void main() {
     });
 
     testWidgets('$l 09 review unclear date', (t) async {
-      await boot(t, myanmar, tall: true);
+      await boot(t, l, tall: true);
       await show(t);
       final s = sampleChats.firstWhere((s) => s.id == 'unclear');
       await push(t, ReviewScreen(kind: SourceKind.screenshot, text: s.text, sample: s));
@@ -210,15 +237,15 @@ void main() {
     });
 
     testWidgets('$l 10 review duplicate', (t) async {
-      await boot(t, myanmar, tall: true);
-      await seed();
+      await boot(t, l, tall: true);
+      await seed(l);
       await show(t);
-      await push(t, const ReviewScreen(kind: SourceKind.pastedText, text: 'Assignment 2 ကို ၂၀.၁၂.၂၀၂၆ ည ၁၁:၅၉ နောက်ဆုံးတင်ရမယ်'));
+      await push(t, ReviewScreen(kind: SourceKind.pastedText, text: zh ? '作业2 12月20日晚上11点59分前提交' : 'Assignment 2 ကို ၂၀.၁၂.၂၀၂၆ ည ၁၁:၅၉ နောက်ဆုံးတင်ရမယ်'));
       await snap('${l}_10_review_duplicate');
     });
 
     testWidgets('$l 11 saved notifications off', (t) async {
-      await boot(t, myanmar, granted: false);
+      await boot(t, l, granted: false);
       await show(t);
       final s = sampleChats.firstWhere((s) => s.id == 'clear');
       await push(t, ReviewScreen(kind: SourceKind.screenshot, text: s.text, sample: s));
@@ -228,16 +255,16 @@ void main() {
     });
 
     testWidgets('$l 12 upcoming', (t) async {
-      await boot(t, myanmar);
-      await seed();
+      await boot(t, l);
+      await seed(l);
       await show(t);
       await tab(t, 1);
       await snap('${l}_12_upcoming');
     });
 
     testWidgets('$l 13 upcoming search none', (t) async {
-      await boot(t, myanmar);
-      await seed();
+      await boot(t, l);
+      await seed(l);
       await show(t);
       await tab(t, 1);
       await t.enterText(find.byType(TextField).first, 'exam');
@@ -246,26 +273,26 @@ void main() {
     });
 
     testWidgets('$l 14 upcoming empty', (t) async {
-      await boot(t, myanmar);
+      await boot(t, l);
       await show(t);
       await tab(t, 1);
       await snap('${l}_14_upcoming_empty');
     });
 
     testWidgets('$l 15 detail', (t) async {
-      await boot(t, myanmar);
-      await seed();
+      await boot(t, l);
+      await seed(l);
       await show(t);
-      final lab = app.reminders.firstWhere((r) => r.title.startsWith('Lab'));
+      final lab = app.byId(ids['lab']!)!;
       await push(t, DetailScreen(reminderId: lab.id));
       await snap('${l}_15_detail_upcoming');
     });
 
     testWidgets('$l 16 detail overdue', (t) async {
-      await boot(t, myanmar);
-      await seed();
+      await boot(t, l);
+      await seed(l);
       await show(t);
-      final r = app.reminders.firstWhere((r) => r.title.startsWith('Lab'));
+      final r = app.byId(ids['lab']!)!;
       app.data.sources.first.imageRemoved = true;
       now = DateTime.utc(2026, 12, 12, 7, 0);
       await push(t, DetailScreen(reminderId: r.id));
@@ -273,9 +300,9 @@ void main() {
     });
 
     testWidgets('$l 17 detail completed other zone', (t) async {
-      await boot(t, myanmar);
-      await seed();
-      final r = app.reminders.firstWhere((r) => r.title.startsWith('Midterm'));
+      await boot(t, l);
+      await seed(l);
+      final r = app.byId(ids['midterm']!)!;
       app.deviceZone = 'Asia/Yangon';
       await show(t);
       await push(t, DetailScreen(reminderId: r.id));
@@ -283,33 +310,33 @@ void main() {
     });
 
     testWidgets('$l 18 detail time zone', (t) async {
-      await boot(t, myanmar);
-      await seed();
+      await boot(t, l);
+      await seed(l);
       app.deviceZone = 'Asia/Yangon';
       await show(t);
-      final r = app.reminders.firstWhere((r) => r.title.startsWith('Report'));
+      final r = app.byId(ids['report']!)!;
       await push(t, DetailScreen(reminderId: r.id));
       await snap('${l}_18_detail_time_zone');
     });
 
     testWidgets('$l 19 manual entry', (t) async {
-      await boot(t, myanmar);
+      await boot(t, l);
       await show(t);
       await push(t, const EditScreen());
       await snap('${l}_19_manual_entry');
     });
 
     testWidgets('$l 20 settings', (t) async {
-      await boot(t, myanmar, granted: false, tall: true);
-      await seed();
+      await boot(t, l, granted: false, tall: true);
+      await seed(l);
       await show(t);
       await tab(t, 2);
       await snap('${l}_20_settings');
     });
 
     testWidgets('$l 21 settings delete confirm', (t) async {
-      await boot(t, myanmar);
-      await seed();
+      await boot(t, l);
+      await seed(l);
       app.data.sources.first.imagePath = '/tmp/none.png';
       await show(t);
       await tab(t, 2);
@@ -318,6 +345,69 @@ void main() {
       await t.tap(find.byIcon(Icons.delete_sweep_outlined));
       await t.pumpAndSettle();
       await snap('${l}_21_settings_delete_confirm');
+    });
+    testWidgets('$l 22 ask chit', (t) async {
+      await boot(t, l);
+      await seed(l);
+      await show(t);
+      final (q1, q2) = switch (l) {
+        'my' => ('ဒီနေ့ ဘာတွေရှိလဲ', 'ဘာယူသွားရမလဲ'),
+        'zh' => ('今天有什么？', '我要带什么？'),
+        _ => ("What's on today?", 'What do I need to bring?'),
+      };
+      await push(t, AskScreen(initialQuestion: q1));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, q2);
+      await t.tap(find.byIcon(Icons.send));
+      await t.pumpAndSettle();
+      await snap('${l}_22_ask_chit');
+    });
+
+    testWidgets('$l 23 ask chit start', (t) async {
+      await boot(t, l);
+      await seed(l);
+      await show(t);
+      await push(t, const AskScreen());
+      await snap('${l}_23_ask_chit_start');
+    });
+
+    testWidgets('$l 24 weekly recap', (t) async {
+      await boot(t, l);
+      await seed(l);
+      await show(t);
+      await push(t, const RecapScreen());
+      await snap('${l}_24_weekly_recap');
+    });
+
+    testWidgets('$l 25 import shared', (t) async {
+      await boot(t, l);
+      await show(t);
+      await push(
+          t,
+          ImportScreen(
+              shared: SharedReminder(
+            title: zh ? '小组讨论' : 'Group study ဆွေးနွေးရန်',
+            note: zh ? '带上第三章笔记' : 'Chapter 3 notes ယူခဲ့ပါ',
+            location: 'Library L2',
+            due: const LocalDateTime(2026, 12, 15, 16, 0),
+            timeZone: 'Asia/Kuala_Lumpur',
+          )));
+      await snap('${l}_25_import_shared');
+    });
+
+    testWidgets('$l 26 detail repeating', (t) async {
+      await boot(t, l);
+      await seed(l);
+      await show(t);
+      await push(t, DetailScreen(reminderId: ids['shift']!));
+      await snap('${l}_26_detail_repeating');
+    });
+
+    testWidgets('$l 27 today tall', (t) async {
+      await boot(t, l, tall: true);
+      await seed(l);
+      await show(t);
+      await snap('${l}_27_today_full');
     });
   }
 }

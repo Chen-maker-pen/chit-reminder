@@ -4,7 +4,9 @@ import 'package:chit_reminder/extraction/text_recognizer.dart';
 import 'package:chit_reminder/l10n/strings.dart';
 import 'package:chit_reminder/models/models.dart';
 import 'package:chit_reminder/services/notification_service.dart';
+import 'package:chit_reminder/services/assistant.dart';
 import 'package:chit_reminder/services/reminder_time.dart';
+import 'package:chit_reminder/services/share_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
@@ -16,6 +18,12 @@ void main() {
   late FakeNotifier notifier;
   late MemoryReminderStore store;
   late AppState app;
+
+  // Main reminder alerts() only (prep, check-in, brief and recap use their own id ranges).
+  Map<int, (DateTime, NotificationContent, String)> alerts() => {
+        for (final e in notifier.pending.entries)
+          if (e.key < 100000) e.key: e.value,
+      };
 
   Future<AppState> make({bool granted = true}) async {
     notifier = FakeNotifier()..granted = granted;
@@ -43,9 +51,9 @@ void main() {
 
   test('saving schedules exactly one alert at due minus lead time', () async {
     final r = (await app.saveNew([lab(app)])).single;
-    expect(notifier.pending, hasLength(1));
+    expect(alerts(), hasLength(1));
     // 10 Dec 09:00 MYT = 01:00 UTC; minus 15 min.
-    expect(notifier.pending[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 0, 45));
+    expect(alerts()[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 0, 45));
     expect(app.alertInfo(r).state, AlertState.scheduled);
   });
 
@@ -53,13 +61,13 @@ void main() {
     app = await make(granted: false);
     final r = (await app.saveNew([lab(app)])).single;
     expect(app.reminders, hasLength(1));
-    expect(notifier.pending, isEmpty);
+    expect(alerts(), isEmpty);
     expect(app.alertInfo(r).state, AlertState.notificationsOff);
 
     // Allowing later schedules it.
     notifier.granted = true;
     await app.refreshPermission();
-    expect(notifier.pending, hasLength(1));
+    expect(alerts(), hasLength(1));
   });
 
   test('editing the time cancels the old alert and schedules one new one', () async {
@@ -67,18 +75,18 @@ void main() {
     final edited = r.copy()..due = const LocalDateTime(2026, 12, 10, 14, 0);
     await app.update(edited);
     expect(notifier.cancelled, contains(r.notificationId));
-    expect(notifier.pending, hasLength(1));
-    expect(notifier.pending[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 5, 45));
+    expect(alerts(), hasLength(1));
+    expect(alerts()[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 5, 45));
   });
 
   test('done and delete cancel the pending alert', () async {
     final a = (await app.saveNew([lab(app)])).single;
     final b = (await app.saveNew([lab(app)..title = 'Report'])).single;
     await app.markDone(a.id);
-    expect(notifier.pending.containsKey(a.notificationId), isFalse);
+    expect(alerts().containsKey(a.notificationId), isFalse);
     expect(app.byId(a.id)!.isDone, isTrue);
     await app.delete(b.id);
-    expect(notifier.pending, isEmpty);
+    expect(alerts(), isEmpty);
     expect(app.byId(b.id), isNull);
   });
 
@@ -86,7 +94,7 @@ void main() {
     final a = (await app.saveNew([lab(app)])).single;
     await app.markDone(a.id);
     await app.reopen(a.id);
-    expect(notifier.pending, hasLength(1));
+    expect(alerts(), hasLength(1));
   });
 
   test('snooze moves only the alert, not the deadline', () async {
@@ -95,8 +103,8 @@ void main() {
     await app.snooze(r.id, const Duration(minutes: 10));
     final after = app.byId(r.id)!;
     expect(after.due, const LocalDateTime(2026, 12, 10, 9, 0));
-    expect(notifier.pending[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 0, 55));
-    expect(notifier.pending, hasLength(1));
+    expect(alerts()[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 0, 55));
+    expect(alerts(), hasLength(1));
   });
 
   test('changing the deadline clears a snooze', () async {
@@ -108,7 +116,7 @@ void main() {
 
   test('a date with no time gets no alert until a time is chosen', () async {
     final r = (await app.saveNew([app.newReminder(title: 'Report')..due = const LocalDateTime(2026, 12, 11)])).single;
-    expect(notifier.pending, isEmpty);
+    expect(alerts(), isEmpty);
     expect(app.alertInfo(r).state, AlertState.needsTime);
   });
 
@@ -120,7 +128,7 @@ void main() {
     ]))
         .single;
     expect(app.bucket(r), Bucket.noDate);
-    expect(notifier.pending[r.notificationId]!.$1, DateTime.utc(2026, 12, 9, 12, 0));
+    expect(alerts()[r.notificationId]!.$1, DateTime.utc(2026, 12, 9, 12, 0));
   });
 
   test('buckets: overdue, today, upcoming, no date, completed', () async {
@@ -146,7 +154,7 @@ void main() {
     final local = ReminderTime.inZone(due, app.deviceZone);
     expect(local.hour, 7);
     expect(local.minute, 30);
-    expect(notifier.pending[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 1, 0));
+    expect(alerts()[r.notificationId]!.$1, DateTime.utc(2026, 12, 10, 1, 0));
   });
 
   test('duplicates match the same title and date/time', () async {
@@ -192,5 +200,102 @@ void main() {
     final missing = S.englishKeys.toSet().difference(S.myanmarKeys.toSet())
       ..removeAll(['appName', 'lang_english', 'lang_myanmar', 'previewTitle', 'crop', 'tzLabel', 'detailTitle']);
     expect(missing, isEmpty);
+  });
+
+  test('every English string has a Chinese translation', () {
+    final missing = S.englishKeys.toSet().difference(S.chineseKeys.toSet())
+      ..removeAll(['appName', 'lang_english', 'lang_myanmar', 'lang_chinese', 'tzLabel']);
+    expect(missing, isEmpty);
+  });
+
+  test('check-in is scheduled at the deadline when the alert comes earlier', () async {
+    final r = (await app.saveNew([lab(app)])).single;
+    expect(notifier.pending[AppState.checkInId(r)]!.$1, DateTime.utc(2026, 12, 10, 1, 0));
+    await app.updatePrefs((p) => p.checkIns = false);
+    expect(notifier.pending.containsKey(AppState.checkInId(r)), isFalse);
+  });
+
+  test('prep nudge goes out at 8 PM two days before a big deadline', () async {
+    final r = (await app.saveNew([
+      app.newReminder(title: 'Assignment submit')
+        ..due = const LocalDateTime(2026, 12, 14, 17, 0)
+        ..prep = true
+    ]))
+        .single;
+    // 12 Dec 20:00 MYT = 12:00 UTC.
+    expect(notifier.pending[AppState.prepId(r)]!.$1, DateTime.utc(2026, 12, 12, 12, 0));
+    await app.markDone(r.id);
+    expect(notifier.pending.containsKey(AppState.prepId(r)), isFalse);
+  });
+
+  test('daily briefs and the Sunday recap are scheduled and follow the settings', () async {
+    await app.resyncAll(); // what the app does at launch
+    final briefs = notifier.pending.keys.where((k) => k >= AppState.briefBaseId && k < AppState.briefBaseId + 7);
+    expect(briefs, isNotEmpty);
+    expect(notifier.pending.containsKey(AppState.recapId), isTrue);
+    await app.updatePrefs((p) {
+      p.dailyBrief = false;
+      p.weeklyRecap = false;
+    });
+    expect(notifier.pending.keys.where((k) => k >= AppState.briefBaseId), isEmpty);
+  });
+
+  test('a repeating reminder moves to its next date and keeps a done copy; undo restores it', () async {
+    final r = app.newReminder(title: 'Gym')
+      ..due = const LocalDateTime(2026, 12, 9, 18, 0)
+      ..repeat = Repeat.weekly;
+    await app.saveNew([r]);
+    final cheer = await app.markDone(r.id);
+    expect(cheer, isNotNull);
+    expect(app.byId(r.id)!.due, const LocalDateTime(2026, 12, 16, 18, 0));
+    expect(app.byId(r.id)!.isDone, isFalse);
+    expect(app.reminders.where((x) => x.isDone && x.title == 'Gym'), hasLength(1));
+    expect(app.doneTodayCount, 1);
+
+    await app.undoLastDone();
+    expect(app.byId(r.id)!.due, const LocalDateTime(2026, 12, 9, 18, 0));
+    expect(app.reminders, hasLength(1));
+    expect(app.doneTodayCount, 0);
+  });
+
+  test('streak counts days in a row with something done', () async {
+    final a = app.newReminder(title: 'A');
+    final b = app.newReminder(title: 'B');
+    await app.saveNew([a, b]);
+    await app.markDone(a.id);
+    now = now.add(const Duration(days: 1));
+    await app.markDone(b.id);
+    expect(app.streakDays, 2);
+    expect(app.recap.total, 2);
+  });
+
+  test('Ask Chit answers in each language', () async {
+    await app.saveNew([lab(app)]);
+    const ask = LocalAssistant();
+    AssistantReply q(String text) =>
+        ask.answer(text, reminders: app.reminders, log: app.data.completions, now: now, zone: 'Asia/Kuala_Lumpur');
+    expect(q('What is due tomorrow?').key, 'askDay');
+    expect(q('မနက်ဖြန် ဘာရှိလဲ').key, 'askDay');
+    expect(q('明天有什么？').key, 'askDay');
+    expect(q('When is the Lab?').key, 'askFound');
+    expect(q('Anything overdue?').key, 'askNoOverdue');
+    expect(q('').key, 'askEmpty');
+  });
+
+  test('a shared reminder survives the round trip through a chat message', () async {
+    final r = lab(app)
+      ..location = 'Room 3'
+      ..repeat = Repeat.weekly;
+    final msg = ShareCodec.message(SharedReminder.of(r), when: 'Thu 9 AM', footer: 'Add with Chit');
+    final back = ShareCodec.find('Forwarded:\n$msg')!;
+    expect(back.title, 'Lab တက်ရန်');
+    expect(back.due, const LocalDateTime(2026, 12, 10, 9, 0));
+    expect(back.location, 'Room 3');
+    expect(back.repeat, Repeat.weekly);
+    expect(ShareCodec.find('no code here'), isNull);
+
+    final imported = await app.importShared(back);
+    expect(imported.timeZone, isNotEmpty);
+    expect(alerts(), hasLength(1));
   });
 }

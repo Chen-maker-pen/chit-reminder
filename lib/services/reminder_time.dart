@@ -79,26 +79,29 @@ Bucket bucketOf(Reminder r, DateTime now, String deviceZone) {
   return Bucket.upcoming;
 }
 
-/// Friendly zone names for the Review and Detail screens.
-const zoneNames = <String, (String, String)>{
-  'Asia/Kuala_Lumpur': ('Malaysia time', 'မလေးရှားစံတော်ချိန်'),
-  'Asia/Kuching': ('Malaysia time', 'မလေးရှားစံတော်ချိန်'),
-  'Asia/Yangon': ('Myanmar time', 'မြန်မာစံတော်ချိန်'),
-  'Asia/Rangoon': ('Myanmar time', 'မြန်မာစံတော်ချိန်'),
-  'Asia/Singapore': ('Singapore time', 'စင်ကာပူစံတော်ချိန်'),
-  'Asia/Bangkok': ('Thailand time', 'ထိုင်းစံတော်ချိန်'),
-  'Asia/Tokyo': ('Japan time', 'ဂျပန်စံတော်ချိန်'),
-  'Asia/Seoul': ('Korea time', 'ကိုရီးယားစံတော်ချိန်'),
-  'Asia/Shanghai': ('China time', 'တရုတ်စံတော်ချိန်'),
-  'Asia/Kolkata': ('India time', 'အိန္ဒိယစံတော်ချိန်'),
-  'Asia/Dubai': ('UAE time', 'UAE စံတော်ချိန်'),
-  'Europe/London': ('UK time', 'UK စံတော်ချိန်'),
-  'UTC': ('UTC', 'UTC'),
+/// Friendly zone names for the Review and Detail screens: (en, my, zh).
+const zoneNames = <String, (String, String, String)>{
+  'Asia/Kuala_Lumpur': ('Malaysia time', 'မလေးရှားစံတော်ချိန်', '马来西亚时间'),
+  'Asia/Kuching': ('Malaysia time', 'မလေးရှားစံတော်ချိန်', '马来西亚时间'),
+  'Asia/Yangon': ('Myanmar time', 'မြန်မာစံတော်ချိန်', '缅甸时间'),
+  'Asia/Rangoon': ('Myanmar time', 'မြန်မာစံတော်ချိန်', '缅甸时间'),
+  'Asia/Singapore': ('Singapore time', 'စင်ကာပူစံတော်ချိန်', '新加坡时间'),
+  'Asia/Bangkok': ('Thailand time', 'ထိုင်းစံတော်ချိန်', '泰国时间'),
+  'Asia/Tokyo': ('Japan time', 'ဂျပန်စံတော်ချိန်', '日本时间'),
+  'Asia/Seoul': ('Korea time', 'ကိုရီးယားစံတော်ချိန်', '韩国时间'),
+  'Asia/Shanghai': ('China time', 'တရုတ်စံတော်ချိန်', '中国时间'),
+  'Asia/Taipei': ('Taiwan time', 'ထိုင်ဝမ်စံတော်ချိန်', '台湾时间'),
+  'Asia/Hong_Kong': ('Hong Kong time', 'ဟောင်ကောင်စံတော်ချိန်', '香港时间'),
+  'Asia/Kolkata': ('India time', 'အိန္ဒိယစံတော်ချိန်', '印度时间'),
+  'Asia/Dubai': ('UAE time', 'UAE စံတော်ချိန်', '阿联酋时间'),
+  'Europe/London': ('UK time', 'UK စံတော်ချိန်', '英国时间'),
+  'UTC': ('UTC', 'UTC', 'UTC'),
 };
 
-String zoneName(String zone, {required bool myanmar}) {
+/// [lang] is 'en', 'my' or 'zh'.
+String zoneName(String zone, {required String lang}) {
   final n = zoneNames[zone];
-  if (n != null) return myanmar ? n.$2 : n.$1;
+  if (n != null) return lang == 'my' ? n.$2 : lang == 'zh' ? n.$3 : n.$1;
   final city = zone.split('/').last.replaceAll('_', ' ');
-  return myanmar ? '$city စံတော်ချိန်' : '$city time';
+  return lang == 'my' ? '$city စံတော်ချိန်' : lang == 'zh' ? '$city 时间' : '$city time';
 }

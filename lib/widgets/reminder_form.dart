@@ -197,7 +197,7 @@ class _ReminderFormState extends State<ReminderForm> {
             padding: const EdgeInsets.only(top: 4, left: 4),
             child: Text(
               s('tzLabel', {
-                'name': zoneName(zone, myanmar: s.myanmar),
+                'name': zoneName(zone, lang: s.code),
                 'offset': ReminderTime.offsetLabel(zone, now),
               }),
               style: Theme.of(context).textTheme.bodySmall,
@@ -216,11 +216,12 @@ class _ReminderFormState extends State<ReminderForm> {
         // ---- Alert
         const SizedBox(height: 12),
         DropdownButtonFormField<AlertMode>(
+          isExpanded: true,
           initialValue: d.alertMode,
           decoration: InputDecoration(labelText: s('alert'), prefixIcon: const Icon(Icons.notifications_outlined)),
           items: [
             for (final m in [AlertMode.atTime, AlertMode.min15, AlertMode.hour1, AlertMode.day1, AlertMode.custom, AlertMode.none])
-              DropdownMenuItem(value: m, child: Text(s.alertMode(m))),
+              DropdownMenuItem(value: m, child: Text(s.alertMode(m), overflow: TextOverflow.ellipsis)),
           ],
           onChanged: (m) {
             if (m == null) return;
@@ -247,6 +248,30 @@ class _ReminderFormState extends State<ReminderForm> {
             child: Text(s('needsTimeForAlert'), style: TextStyle(color: scheme.tertiary, fontSize: 12)),
           ),
 
+        if (d.date != null) ...[
+          const SizedBox(height: 12),
+          DropdownButtonFormField<Repeat>(
+            isExpanded: true,
+            initialValue: d.repeat,
+            decoration: InputDecoration(labelText: s('repeat'), prefixIcon: const Icon(Icons.repeat)),
+            items: [for (final r in Repeat.values) DropdownMenuItem(value: r, child: Text(s('repeat_${r.name}'), overflow: TextOverflow.ellipsis))],
+            onChanged: (r) {
+              d.repeat = r ?? Repeat.none;
+              _changed();
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.lightbulb_outline),
+            title: Text(s('prepToggle')),
+            subtitle: Text(s('prepToggleBody')),
+            value: d.prep,
+            onChanged: (v) {
+              d.prep = v;
+              _changed();
+            },
+          ),
+        ],
         const SizedBox(height: 12),
         TextField(
           controller: _location,

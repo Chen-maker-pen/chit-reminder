@@ -6,9 +6,13 @@ import 'package:uuid/uuid.dart';
 import 'data/reminder_store.dart';
 import 'extraction/task_extractor.dart';
 import 'extraction/text_recognizer.dart';
+import 'l10n/strings.dart';
 import 'models/models.dart';
+import 'services/assistant.dart';
+import 'services/insights.dart';
 import 'services/notification_service.dart';
 import 'services/reminder_time.dart';
+import 'services/share_codec.dart';
 
 /// What the UI says about a reminder's alert. "Saved" and "alert scheduled"
 /// are shown separately (requirements section 3).
@@ -30,9 +34,24 @@ class AppState extends ChangeNotifier {
     required this.recognizer,
     this.extractor = const RuleBasedTaskExtractor(),
     required this.deviceZone,
-    required this.contentBuilder,
+    this.contentBuilder = S.notificationContent,
+    this.assistant = const LocalAssistant(),
     DateTime Function()? clock,
+    this.onChanged,
   }) : now = clock ?? DateTime.now;
+
+  /// Answers Ask Chit questions.
+  final Assistant assistant;
+
+  /// Called after every saved change (keeps the home-screen widget fresh).
+  final void Function(AppState app)? onChanged;
+
+  // Notification ids: the alert itself uses notificationId; the others are
+  // offset so each reminder has its own prep and check-in slot.
+  static int prepId(Reminder r) => 100000 + r.notificationId;
+  static int checkInId(Reminder r) => 200000 + r.notificationId;
+  static const briefBaseId = 900000;
+  static const recapId = 910000;
 
   final ReminderStore store;
   final Notifier notifier;
@@ -71,11 +90,19 @@ class AppState extends ChangeNotifier {
     for (final r in reminders) {
       await _reschedule(r);
     }
+    await scheduleAssistant();
   }
 
   Future<void> _persist() async {
     await store.save(data);
     notifyListeners();
+    onChanged?.call(this);
+  }
+
+  /// Saves and refreshes the daily brief (its text depends on every reminder).
+  Future<void> _persistAndBrief() async {
+    await _persist();
+    await scheduleAssistant();
   }
 
   Reminder? byId(String id) {
@@ -150,17 +177,92 @@ class AppState extends ChangeNotifier {
     return AlertInfo(AlertState.scheduled, at);
   }
 
-  /// Cancels the pending notification and schedules at most one new one.
+  /// When the early "maybe start tonight?" nudge goes out: 8 PM two days
+  /// before (one day before for deadlines closer than three days).
+  DateTime? prepTime(Reminder r) {
+    final d = r.due;
+    if (d == null || !r.prep || !prefs.prepReminders || r.isDone) return null;
+    final due = ReminderTime.dueInstant(r)!;
+    final daysLeft = due.difference(now()).inHours / 24;
+    if (daysLeft < 1.2) return null;
+    final back = daysLeft >= 3 ? 2 : 1;
+    final at = ReminderTime.at(LocalDateTime(d.year, d.month, d.day - back, 20, 0), r.timeZone).toUtc();
+    final alert = ReminderTime.nextAlert(r);
+    if (!at.isAfter(now()) || (alert != null && !at.isBefore(alert))) return null;
+    return at;
+  }
+
+  /// "Still on for this?" at the deadline, when the alert came earlier.
+  DateTime? checkInTime(Reminder r) {
+    final d = r.due;
+    if (d == null || !d.hasTime || !prefs.checkIns || r.isDone) return null;
+    final lead = r.alertMode.leadTime;
+    if (r.alertMode == AlertMode.none || lead == Duration.zero) return null;
+    final at = ReminderTime.dueInstant(r)!;
+    return at.isAfter(now()) ? at : null;
+  }
+
+  /// Cancels the pending notifications of [r] and schedules at most one of
+  /// each kind again.
   Future<void> _reschedule(Reminder r) async {
     await notifier.cancel(r.notificationId);
+    await notifier.cancel(prepId(r));
+    await notifier.cancel(checkInId(r));
+    if (!notificationsAllowed) return;
     final at = ReminderTime.nextAlert(r);
-    if (at == null || !at.isAfter(now()) || !notificationsAllowed) return;
-    await notifier.schedule(
-      id: r.notificationId,
-      at: at,
-      content: contentBuilder(r, prefs),
-      payload: r.id,
-    );
+    if (at != null && at.isAfter(now())) {
+      await notifier.schedule(id: r.notificationId, at: at, content: contentBuilder(r, prefs), payload: r.id);
+    }
+    final prep = prepTime(r);
+    if (prep != null) {
+      await notifier.schedule(id: prepId(r), at: prep, content: S.prepContent(r, prefs), payload: r.id);
+    }
+    final check = checkInTime(r);
+    if (check != null) {
+      await notifier.schedule(id: checkInId(r), at: check, content: S.checkInContent(r, prefs), payload: r.id);
+    }
+  }
+
+  /// Morning briefs for the next week and the Sunday recap. Their text is
+  /// worked out now, so this runs after every change.
+  Future<void> scheduleAssistant() async {
+    for (var i = 0; i < 7; i++) {
+      await notifier.cancel(briefBaseId + i);
+    }
+    await notifier.cancel(recapId);
+    if (!notificationsAllowed) return;
+    final t = ReminderTime.inZone(now().toUtc(), deviceZone);
+    if (prefs.dailyBrief) {
+      for (var i = 0; i < 7; i++) {
+        final day = DateTime(t.year, t.month, t.day + i);
+        final at = ReminderTime.at(
+                LocalDateTime(day.year, day.month, day.day, prefs.briefHour, prefs.briefMinute), deviceZone)
+            .toUtc();
+        if (!at.isAfter(now())) continue;
+        final b = briefFor(reminders, day, at, deviceZone);
+        await notifier.schedule(id: briefBaseId + i, at: at, content: S.briefContent(b, prefs), payload: 'brief');
+      }
+    }
+    if (prefs.weeklyRecap) {
+      final daysToSunday = (7 - t.weekday) % 7;
+      var sunday = DateTime(t.year, t.month, t.day + daysToSunday);
+      var at = ReminderTime.at(LocalDateTime(sunday.year, sunday.month, sunday.day, 19, 0), deviceZone).toUtc();
+      if (!at.isAfter(now())) {
+        sunday = DateTime(sunday.year, sunday.month, sunday.day + 7);
+        at = ReminderTime.at(LocalDateTime(sunday.year, sunday.month, sunday.day, 19, 0), deviceZone).toUtc();
+      }
+      await notifier.schedule(id: recapId, at: at, content: S.recapContent(prefs), payload: 'recap');
+    }
+  }
+
+  // ---------------------------------------------------------------- insights
+
+  int get streakDays => streak(data.completions, now().toUtc(), deviceZone);
+  int get doneTodayCount => doneToday(data.completions, now().toUtc(), deviceZone);
+  WeekRecap get recap => weekRecap(data.completions, reminders, now().toUtc(), deviceZone);
+  BriefSummary get todayBrief {
+    final t = ReminderTime.inZone(now().toUtc(), deviceZone);
+    return briefFor(reminders, DateTime(t.year, t.month, t.day), now().toUtc(), deviceZone);
   }
 
   Future<bool> requestNotificationPermission() async {
@@ -224,7 +326,7 @@ class AppState extends ChangeNotifier {
       reminders.add(withId);
       saved.add(withId);
     }
-    await _persist();
+    await _persistAndBrief();
     for (final r in saved) {
       await _reschedule(r);
     }
@@ -243,17 +345,90 @@ class AppState extends ChangeNotifier {
       edited.snoozedUntil = null;
     }
     reminders[i] = edited;
-    await _persist();
+    await _persistAndBrief();
     await _reschedule(edited);
   }
 
-  Future<void> markDone(String id) async {
+  /// What [markDone] changed, so the snackbar's Undo can put it back.
+  Map<String, Object?>? _undoBefore;
+  String? _undoCopyId;
+
+  /// Marks done. A repeating reminder moves on to its next date and a done
+  /// copy is kept for history. Returns the cheer to show (or null).
+  Future<String?> markDone(String id) async {
     final r = byId(id);
-    if (r == null) return;
-    applyDone(r, now());
+    if (r == null || r.isDone) return null;
+    final at = now();
+    final due = ReminderTime.dueInstant(r);
+    data.completions.add(Completion(at.toUtc(), onTime: due == null || !at.isAfter(due), title: r.title));
+    _undoBefore = r.toJson();
+    _undoCopyId = null;
     await notifier.cancel(r.notificationId);
-    if (prefs.retention == SourceRetention.deleteWhenDone) await _applyRetention();
-    await _persist();
+    await notifier.cancel(prepId(r));
+    await notifier.cancel(checkInId(r));
+
+    if (r.repeat != Repeat.none && r.due != null) {
+      final copy = Reminder.fromJson({
+        ...r.toJson(),
+        'id': _uuid.v4(),
+        'repeat': Repeat.none.name,
+        'notificationId': _nextNotificationId(),
+      });
+      applyDone(copy, at);
+      reminders.add(copy);
+      _undoCopyId = copy.id;
+      // Next date that is still ahead.
+      var next = r.due!;
+      do {
+        next = next.withDate(r.repeat.next(next.dateOnly));
+      } while (ReminderTime.at(next, r.timeZone).isBefore(at) && next.year < at.year + 2);
+      r
+        ..due = next
+        ..snoozedUntil = null;
+      await _persistAndBrief();
+      await _reschedule(r);
+    } else {
+      applyDone(r, at);
+      if (prefs.retention == SourceRetention.deleteWhenDone) await _applyRetention();
+      await _persistAndBrief();
+    }
+    if (!prefs.celebrate) return null;
+    return cheerKey(doneTodayCount: doneTodayCount, leftToday: todayBrief.total);
+  }
+
+  Future<void> undoLastDone() async {
+    final before = _undoBefore;
+    if (before == null) return;
+    final restored = Reminder.fromJson(before);
+    final i = reminders.indexWhere((r) => r.id == restored.id);
+    if (i >= 0) reminders[i] = restored;
+    if (_undoCopyId != null) reminders.removeWhere((r) => r.id == _undoCopyId);
+    if (data.completions.isNotEmpty) data.completions.removeLast();
+    _undoBefore = null;
+    await _persistAndBrief();
+    await _reschedule(restored);
+  }
+
+  /// Edit only this occurrence of a repeating reminder: [edited] becomes a
+  /// one-off and the series moves on to its next date.
+  Future<void> updateOnlyThis(Reminder series, Reminder edited) async {
+    final oneOff = Reminder.fromJson({
+      ...edited.toJson(),
+      'id': _uuid.v4(),
+      'repeat': Repeat.none.name,
+      'notificationId': _nextNotificationId(),
+      'snoozedUntil': null,
+    });
+    reminders.add(oneOff);
+    final s = byId(series.id)!;
+    if (s.due != null) {
+      s
+        ..due = s.due!.withDate(s.repeat.next(s.due!.dateOnly))
+        ..snoozedUntil = null;
+    }
+    await _persistAndBrief();
+    await _reschedule(oneOff);
+    await _reschedule(s);
   }
 
   Future<void> reopen(String id) async {
@@ -263,7 +438,7 @@ class AppState extends ChangeNotifier {
       ..status = ReminderStatus.open
       ..completedAt = null
       ..snoozedUntil = null;
-    await _persist();
+    await _persistAndBrief();
     await _reschedule(r);
   }
 
@@ -272,7 +447,7 @@ class AppState extends ChangeNotifier {
     final r = byId(id);
     if (r == null) return;
     applySnooze(r, now(), by);
-    await _persist();
+    await _persistAndBrief();
     await _reschedule(r);
   }
 
@@ -280,6 +455,8 @@ class AppState extends ChangeNotifier {
     final r = byId(id);
     if (r == null) return;
     await notifier.cancel(r.notificationId);
+    await notifier.cancel(prepId(r));
+    await notifier.cancel(checkInId(r));
     reminders.remove(r);
     // Drop a source nobody points to any more.
     final sid = r.sourceId;
@@ -290,7 +467,7 @@ class AppState extends ChangeNotifier {
         data.sources.remove(src);
       }
     }
-    await _persist();
+    await _persistAndBrief();
   }
 
   /// Keeps the reminder and its text, deletes the stored screenshot.
@@ -351,6 +528,19 @@ class AppState extends ChangeNotifier {
       final f = File(path);
       if (await f.exists()) await f.delete();
     } catch (_) {}
+  }
+
+  /// A reminder a friend shared, saved as a new reminder of ours.
+  Future<Reminder> importShared(SharedReminder shared) async {
+    final r = newReminder(title: shared.title)
+      ..note = shared.note
+      ..location = shared.location
+      ..due = shared.due
+      ..repeat = shared.repeat
+      ..prep = shared.prep
+      ..timeZone = shared.timeZone ?? deviceZone;
+    final saved = await saveNew([r], source: null);
+    return saved.single;
   }
 
   Future<void> sendTestNotification() async {

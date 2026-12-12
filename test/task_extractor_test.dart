@@ -74,4 +74,13 @@ void main() {
     expect(RuleBasedTaskExtractor.splitSentences('Due 20.12.2026. Bring laptop.'),
         ['Due 20.12.2026', 'Bring laptop']);
   });
+
+  test('Chinese message with two tasks', () {
+    final tasks = extractor.extract('明天上午9点实验课，记得带学生证。报告周五下午5点前提交。', base: base);
+    expect(tasks, hasLength(2));
+    expect(tasks[0].parse.hour, 9);
+    expect(tasks[1].parse.date, DateTime(2026, 12, 11));
+    expect(tasks[1].parse.hour, 17);
+    expect(tasks[1].title, contains('报告'));
+  });
 }

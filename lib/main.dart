@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -14,10 +15,17 @@ import 'extraction/text_recognizer.dart';
 import 'l10n/strings.dart';
 import 'models/models.dart';
 import 'screens/detail_screen.dart';
+import 'screens/import_screen.dart';
+import 'screens/preview_screen.dart';
+import 'screens/recap_screen.dart';
+import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/today_screen.dart';
 import 'screens/upcoming_screen.dart';
 import 'services/notification_service.dart';
+import 'services/share_codec.dart';
+import 'services/widget_service.dart';
+import 'theme.dart';
 import 'widgets/common.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -42,7 +50,7 @@ Future<AppState> _buildState() async {
     notifier: LocalNotifier(backgroundHandler: notificationActionInBackground),
     recognizer: SampleTextRecognizer(),
     deviceZone: zone,
-    contentBuilder: S.notificationContent,
+    onChanged: WidgetService.update,
   );
 }
 
@@ -63,7 +71,28 @@ Future<void> _handleAction(AppState app, String? action, String id) async {
     await app.markDone(id);
   } else if (action == actionSnooze) {
     await app.snooze(id, const Duration(minutes: 10));
+  } else if (action == actionSnooze60) {
+    await app.snooze(id, const Duration(hours: 1));
   }
+}
+
+/// Text or a picture shared from Viber, Messenger, Telegram, Photos…
+void _openShared(List<SharedMediaFile> files) {
+  final nav = navigatorKey.currentState;
+  if (nav == null || files.isEmpty) return;
+  final f = files.first;
+  if (f.type == SharedMediaType.image) {
+    nav.push(MaterialPageRoute<void>(builder: (_) => PreviewScreen(imagePath: f.path)));
+    return;
+  }
+  final text = (f.type == SharedMediaType.text || f.type == SharedMediaType.url ? f.path : f.message ?? '').trim();
+  if (text.isEmpty) return;
+  final shared = ShareCodec.find(text);
+  nav.push(MaterialPageRoute<void>(
+    builder: (_) => shared != null
+        ? ImportScreen(shared: shared)
+        : ReviewScreen(kind: SourceKind.pastedText, text: text),
+  ));
 }
 
 Future<void> main() async {
@@ -71,8 +100,15 @@ Future<void> main() async {
   final app = await _buildState();
 
   void openDetail(String id) {
-    if (id.isEmpty) return;
-    navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => DetailScreen(reminderId: id)));
+    final nav = navigatorKey.currentState;
+    if (id.isEmpty || nav == null) return;
+    if (id == 'brief') {
+      nav.popUntil((r) => r.isFirst);
+    } else if (id == 'recap') {
+      nav.push(MaterialPageRoute<void>(builder: (_) => const RecapScreen()));
+    } else {
+      nav.push(MaterialPageRoute<void>(builder: (_) => DetailScreen(reminderId: id)));
+    }
   }
 
   await app.notifier.init(
@@ -90,11 +126,28 @@ Future<void> main() async {
     unawaited(app.resyncAll());
   }
 
+  await WidgetService.init();
+  unawaited(WidgetService.update(app));
+
   runApp(ChitApp(state: app));
 
   final launched = await app.notifier.launchPayload();
   if (launched != null) {
     WidgetsBinding.instance.addPostFrameCallback((_) => openDetail(launched));
+  }
+
+  // Share-in: while running, and the share that opened the app.
+  try {
+    ReceiveSharingIntent.instance.getMediaStream().listen(_openShared);
+    final initial = await ReceiveSharingIntent.instance.getInitialMedia();
+    if (initial.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openShared(initial);
+        ReceiveSharingIntent.instance.reset();
+      });
+    }
+  } catch (_) {
+    // Not available on this platform.
   }
 }
 
@@ -145,23 +198,16 @@ class _ChitAppState extends State<ChitApp> with WidgetsBindingObserver {
       child: ListenableBuilder(
         listenable: widget.state,
         builder: (context, _) {
-          final myanmar = S.resolveMyanmar(widget.state.prefs.language);
+          final code = S.codeFor(widget.state.prefs.language);
           return MaterialApp(
             navigatorKey: navigatorKey,
             title: 'Chit',
             debugShowCheckedModeBanner: false,
-            locale: widget.state.prefs.language == AppLanguage.system ? null : Locale(myanmar ? 'my' : 'en'),
-            supportedLocales: const [Locale('en'), Locale('my')],
+            locale: widget.state.prefs.language == AppLanguage.system ? null : Locale(code),
+            supportedLocales: const [Locale('en'), Locale('my'), Locale('zh')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00897B)),
-              useMaterial3: true,
-              fontFamilyFallback: widget.fontFallback,
-            ),
-            darkTheme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00897B), brightness: Brightness.dark),
-              useMaterial3: true,
-            ),
+            theme: chitTheme(Brightness.light, fontFallback: widget.fontFallback),
+            darkTheme: chitTheme(Brightness.dark, fontFallback: widget.fontFallback),
             home: const HomeShell(),
           );
         },

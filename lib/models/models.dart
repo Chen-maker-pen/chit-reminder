@@ -17,6 +17,25 @@ extension AlertModeX on AlertMode {
 
 enum SourceKind { screenshot, pastedText, manual }
 
+/// Repeating reminders (weekly class, work shift, monthly bill).
+enum Repeat { none, daily, weekdays, weekly, monthly }
+
+extension RepeatX on Repeat {
+  /// The next wall-clock date after [d] for this rule.
+  DateTime next(DateTime d) => switch (this) {
+        Repeat.none => d,
+        Repeat.daily => DateTime(d.year, d.month, d.day + 1),
+        Repeat.weekdays => DateTime(d.year, d.month, d.day + (d.weekday >= 5 ? 8 - d.weekday : 1)),
+        Repeat.weekly => DateTime(d.year, d.month, d.day + 7),
+        Repeat.monthly => _addMonth(d),
+      };
+
+  static DateTime _addMonth(DateTime d) {
+    final lastDay = DateTime(d.year, d.month + 2, 0).day;
+    return DateTime(d.year, d.month + 1, d.day > lastDay ? lastDay : d.day);
+  }
+}
+
 /// A wall-clock date and optional time, kept without a UTC offset. The
 /// reminder's [Reminder.timeZone] says where that wall clock is.
 class LocalDateTime {
@@ -82,10 +101,18 @@ class Reminder {
     this.completedAt,
     this.snoozedUntil,
     required this.notificationId,
+    this.repeat = Repeat.none,
+    this.prep = false,
   });
 
   final String id;
   String title;
+
+  /// Repeats after each completion; null-safe default is no repeat.
+  Repeat repeat;
+
+  /// Also remind early to prepare (big deadlines such as a report or exam).
+  bool prep;
   String note;
   String? location;
 
@@ -126,6 +153,8 @@ class Reminder {
         'completedAt': completedAt?.toUtc().toIso8601String(),
         'snoozedUntil': snoozedUntil?.toUtc().toIso8601String(),
         'notificationId': notificationId,
+        'repeat': repeat.name,
+        'prep': prep,
       };
 
   factory Reminder.fromJson(Map<String, Object?> j) => Reminder(
@@ -143,6 +172,23 @@ class Reminder {
         completedAt: j['completedAt'] == null ? null : DateTime.parse(j['completedAt'] as String),
         snoozedUntil: j['snoozedUntil'] == null ? null : DateTime.parse(j['snoozedUntil'] as String),
         notificationId: j['notificationId'] as int,
+        repeat: Repeat.values.asNameMap()[j['repeat']] ?? Repeat.none,
+        prep: (j['prep'] as bool?) ?? false,
+      );
+}
+
+/// One finished task, for streaks and the weekly recap.
+class Completion {
+  const Completion(this.at, {this.onTime = true, this.title = ''});
+  final DateTime at;
+  final bool onTime;
+  final String title;
+
+  Map<String, Object?> toJson() => {'at': at.toUtc().toIso8601String(), 'onTime': onTime, 'title': title};
+  factory Completion.fromJson(Map<String, Object?> j) => Completion(
+        DateTime.parse(j['at'] as String),
+        onTime: (j['onTime'] as bool?) ?? true,
+        title: (j['title'] as String?) ?? '',
       );
 }
 
@@ -199,7 +245,7 @@ class Source {
 
 enum NotificationPreview { showTitle, generic }
 
-enum AppLanguage { system, english, myanmar }
+enum AppLanguage { system, english, myanmar, chinese }
 
 enum SourceRetention { keep, deleteWhenDone, textOnly }
 
@@ -209,6 +255,13 @@ class Preferences {
     this.preview = NotificationPreview.showTitle,
     this.language = AppLanguage.system,
     this.retention = SourceRetention.keep,
+    this.dailyBrief = true,
+    this.briefHour = 7,
+    this.briefMinute = 30,
+    this.prepReminders = true,
+    this.checkIns = true,
+    this.celebrate = true,
+    this.weeklyRecap = true,
   });
 
   AlertMode defaultAlert;
@@ -216,11 +269,35 @@ class Preferences {
   AppLanguage language;
   SourceRetention retention;
 
+  /// Morning message with today's deadlines, things to bring and overdue.
+  bool dailyBrief;
+  int briefHour;
+  int briefMinute;
+
+  /// Early "maybe start tonight?" nudge for big deadlines.
+  bool prepReminders;
+
+  /// "Still on for this?" at the deadline when it is not done yet.
+  bool checkIns;
+
+  /// Encouragement when finishing things.
+  bool celebrate;
+
+  /// Sunday-evening "your week" notification.
+  bool weeklyRecap;
+
   Map<String, Object?> toJson() => {
         'defaultAlert': defaultAlert.name,
         'preview': preview.name,
         'language': language.name,
         'retention': retention.name,
+        'dailyBrief': dailyBrief,
+        'briefHour': briefHour,
+        'briefMinute': briefMinute,
+        'prepReminders': prepReminders,
+        'checkIns': checkIns,
+        'celebrate': celebrate,
+        'weeklyRecap': weeklyRecap,
       };
 
   factory Preferences.fromJson(Map<String, Object?> j) => Preferences(
@@ -230,5 +307,12 @@ class Preferences {
         language: AppLanguage.values.asNameMap()[j['language']] ?? AppLanguage.system,
         retention:
             SourceRetention.values.asNameMap()[j['retention']] ?? SourceRetention.keep,
+        dailyBrief: (j['dailyBrief'] as bool?) ?? true,
+        briefHour: (j['briefHour'] as int?) ?? 7,
+        briefMinute: (j['briefMinute'] as int?) ?? 30,
+        prepReminders: (j['prepReminders'] as bool?) ?? true,
+        checkIns: (j['checkIns'] as bool?) ?? true,
+        celebrate: (j['celebrate'] as bool?) ?? true,
+        weeklyRecap: (j['weeklyRecap'] as bool?) ?? true,
       );
 }

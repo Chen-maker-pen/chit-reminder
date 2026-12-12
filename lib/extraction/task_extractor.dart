@@ -43,7 +43,8 @@ class RuleBasedTaskExtractor implements TaskExtractor {
   static final _taskKeyword = RegExp(
     r'(?<![A-Za-z])(?:due|deadline|submit|hand in|remember|don.?t forget|bring|pay|'
     r'meeting|exam|quiz|class|lab|shift)(?![A-Za-z])|'
-    r'မမေ့|တင်ရ|တင်ဖို့|ပေးရ|ရှိတယ်|ရှိမယ်|ရှိပါတယ်|လာခဲ့|သွားရ|ဖြေရ|အလုပ်ဆင်း',
+    r'မမေ့|တင်ရ|တင်ဖို့|ပေးရ|ရှိတယ်|ရှိမယ်|ရှိပါတယ်|လာခဲ့|သွားရ|ဖြေရ|အလုပ်ဆင်း|'
+    r'提交|交|截止|记得|別忘|别忘|带|开会|考试|上课|实验|上班|缴|付',
     caseSensitive: false,
   );
 
@@ -91,7 +92,7 @@ class RuleBasedTaskExtractor implements TaskExtractor {
 
   /// "Report တင်ဖို့ မမေ့နဲ့" is its own task even without a date.
   bool _isStandaloneTask(String s) =>
-      RegExp(r'တင်ရ|တင်ဖို့|submit|deadline|(?<![A-Za-z])due(?![A-Za-z])',
+      RegExp(r'တင်ရ|တင်ဖို့|submit|deadline|(?<![A-Za-z])due(?![A-Za-z])|提交|截止',
               caseSensitive: false)
           .hasMatch(s);
 
@@ -102,7 +103,7 @@ class RuleBasedTaskExtractor implements TaskExtractor {
       if (line.isEmpty || _noiseLine.hasMatch(line)) continue;
       // Split on ။ ! ? and on a full stop followed by a space or the end,
       // but not inside 20.12.2026 or 5.30pm.
-      final parts = line.split(RegExp(r'(?<=[။!?])\s*|(?<![ap]\.m|[AP]\.M)\.(?=\s|$)\s*|၊\s*(?=\S)'));
+      final parts = line.split(RegExp(r'(?<=[။!?。！？；])\s*|(?<![ap]\.m|[AP]\.M)\.(?=\s|$)\s*|၊\s*(?=\S)'));
       for (final p in parts) {
         final t = p.trim().replaceAll(RegExp(r'^[-•*]\s*'), '');
         if (t.isNotEmpty && RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(t)) {
@@ -149,7 +150,8 @@ class RuleBasedTaskExtractor implements TaskExtractor {
                 r'အထိ|မတိုင်ခင်|ကြေညာချက်|(?<![A-Za-z])(?:by|at|on|before|until|due|deadline|the|please|pls|is|are|will|be|we|have|has|a|an|in|from|o.?clock|don.?t forget to|remember to|this|next)(?![A-Za-z])',
                 caseSensitive: false),
             ' ')
-        .replaceAll(RegExp(r'[,:;!?။၊()\[\]"]+'), ' ')
+        .replaceAll(RegExp(r'(?:之前|以前|前(?=提交|交)|记得|别忘了|別忘了|一定要|请|要|的时候)'), ' ')
+        .replaceAll(RegExp(r'[,:;!?။၊()\[\]"，。！？；：]+'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 

@@ -2,10 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Chit turns your spoken question into text so it can answer it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Chit listens only while you hold the mic button in Ask Chit.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Chit adds a reminder to your calendar when you ask it to.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Chit adds a reminder to your calendar when you ask it to.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>The calendar screen may suggest places from your contacts.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Chit reads the chat screenshot you pick to suggest reminders. Photos stay on your phone.</string>
 	<key>CFBundleLocalizations</key>
-	<array><string>en</string><string>my</string></array>
+	<array><string>en</string><string>my</string><string>zh-Hans</string></array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

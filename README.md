@@ -1,6 +1,6 @@
 # Chit · Chat → Reminder
 
-Turn a chat screenshot or a copied message into reminders. Built with Flutter for Android first, then iOS, from one codebase. v1 needs no account: everything stays on the phone.
+Turn a chat screenshot or a copied message into reminders. Built with Flutter for Android first, then iOS, from one codebase. No account is needed: everything stays on the phone. The app speaks English, Myanmar and Simplified Chinese (Settings > Language, or follows the phone).
 
 ## Run it
 
@@ -36,9 +36,33 @@ Requires Flutter 3.50 or newer (Dart 3.14). Material comes from the `material_ui
 | 7 Settings: permission on/off, preview (title or "Reminder due"), default alert, language, screenshot retention, delete screenshots with confirmation | `settings_screen.dart` |
 | Lock-screen notification with Snooze 10 min and Done; tap opens Detail | `services/notification_service.dart`, `main.dart` |
 
+## Assistant features (v2)
+
+| Feature | How it works | Where |
+| --- | --- | --- |
+| Daily brief | A 7:30 notification (time set in Settings) with today's items, what to bring and overdue count. Scheduled 7 days ahead and refreshed on every change and app open. | `app_state.dart` `scheduleAssistant`, `services/insights.dart` |
+| Prep reminders | For big tasks (assignment, report, exam, 报告, တင်ရန်…) an 8 PM nudge two days before, one day for close deadlines. Toggle per reminder. | `app_state.dart` `prepTime` |
+| Gentle check-ins | At the deadline: "Still on for this?". Overdue items show a card on Today with Done, Reschedule or Drop (with Undo). | `today_screen.dart` `CheckInCard` |
+| Streaks, cheers, weekly recap | Each Done is logged. Today shows the streak and progress ring; a cheer snackbar follows Done; Sunday 7 PM recap notification and the Your week screen. | `insights.dart`, `recap_screen.dart` |
+| Ask Chit | Type or speak (speech_to_text) questions like "What's due Friday?", "ဘာယူသွားရမလဲ", "报告什么时候交". Rule-based and on the phone today, behind the `Assistant` interface so an AI service can replace it later. | `services/assistant.dart`, `ask_screen.dart` |
+| Repeating items | Daily, weekdays, weekly, monthly. Done keeps a history copy and moves the reminder to its next date. Editing the date asks "only this one" or "all future". | `models.dart` `Repeat`, `app_state.dart` `markDone` |
+| Share with a friend | Detail > Share sends a readable message with a `chit:` code. Pasting or sharing that message into Chit opens an import screen. No account needed. | `services/share_codec.dart`, `import_screen.dart` |
+| Share-in from chat apps | Share text or a screenshot from Telegram, Viber, Messenger etc. straight into Chit. | `main.dart` (receive_sharing_intent) |
+| Add to calendar | Detail > Add to calendar opens the phone's calendar with the event filled in. | `detail_screen.dart` (add_2_calendar) |
+| Home-screen widget | Today's count and next items. | `services/widget_service.dart`, Android `ChitWidgetProvider.kt`, iOS `ios/ChitWidget/` |
+| Study buddy | Not built yet: it needs a sync service so friends see each other's progress. | |
+
+### One-time iOS setup in Xcode
+
+Android needs nothing extra. On iOS, three features need targets that only Xcode can add:
+
+1. **Home-screen widget:** File > New > Target > Widget Extension named `ChitWidget` (no configuration intent), replace its Swift file with `ios/ChitWidget/ChitWidget.swift`, and add the App Group `group.app.chit.reminder` to both Runner and ChitWidget (Signing & Capabilities).
+2. **Share-in from chat apps:** File > New > Target > Share Extension named `Share Extension`, then follow the iOS steps in the receive_sharing_intent package README (its `RSIShareViewController`, the same App Group, and the URL scheme `ShareMedia-$(PRODUCT_BUNDLE_IDENTIFIER)` in Runner's Info.plist).
+3. Speech, microphone and calendar permission texts are already in `ios/Runner/Info.plist`.
+
 ### Date and notification rules (section 3)
 
-* `lib/parsing/date_time_parser.dart` is a rule-based Myanmar/English parser: မနက်ဖြန်, သဘက်ခါ, ဒီည, weekdays in both languages (next Friday too), ည/မနက်/ညနေ periods, ၉ နာရီခွဲ, 5 PM, 17:00, Myanmar digits, 20.12.2026, 03/04 (both readings offered), English and Myanmar month names, ၁၅ ရက်နေ့.
+* `lib/parsing/date_time_parser.dart` is a rule-based Myanmar/English/Chinese parser: မနက်ဖြန်, သဘက်ခါ, ဒီည, weekdays in both languages (next Friday too), ည/မနက်/ညနေ periods, ၉ နာရီခွဲ, 5 PM, 17:00, Myanmar digits, 20.12.2026, 03/04 (both readings offered), English and Myanmar month names, ၁၅ ရက်နေ့, and Chinese 明天, 后天, 下周五, 12月20日, 十五号, 下午5点, 晚上8点半.
 * Relative dates are worked out from the day the message was sent; Review asks for that day (Today / Yesterday / pick) whenever the text has a relative date.
 * Due time and alert time are separate. Alerts: at time, 15 min, 1 hour, 1 day before, or custom (also for "No date" tasks).
 * Nothing is scheduled before Save. Edit, Done and Delete cancel the pending alert; an edit schedules exactly one new one. Snooze moves only the alert.
@@ -55,3 +79,9 @@ OCR is behind `TextRecognizer` (`lib/extraction/text_recognizer.dart`). The prov
 * Notifications on Android 13+ (POST_NOTIFICATIONS prompt), Android 14+ exact alarms, after reboot, and Snooze/Done from the lock screen with the app closed.
 * The same on iOS (permission prompt, actions, background action handler).
 * Myanmar text rendering on older Android fonts; Zawgyi-encoded text is not handled yet.
+* Voice input in Myanmar depends on the phone's speech service supporting `my_MM`; English and Chinese are widely supported.
+* The home-screen widget and share-in on both platforms.
+
+## UI screenshots
+
+`flutter test --update-goldens screenshots/screens_test.dart` renders every screen in all three languages to `screenshots/out/` (84 images). It needs the Noto Sans Myanmar fonts in `screenshots/` and, for Chinese and emoji, WenQuanYi Zen Hei and Noto Color Emoji installed at the Linux paths in the test.

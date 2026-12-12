@@ -45,6 +45,11 @@ dependencies:
   app_settings: ^9.1.0
   flutter_localizations:
     sdk: flutter
+  speech_to_text: ^7.5.0
+  share_plus: ^13.3.1
+  receive_sharing_intent: ^1.9.0
+  home_widget: ^0.10.0
+  add_2_calendar: ^3.1.1
 
 dev_dependencies:
   flutter_test:

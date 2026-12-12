@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:add_2_calendar/add_2_calendar.dart' as cal;
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../services/reminder_time.dart';
+import '../services/share_codec.dart';
 import '../widgets/common.dart';
 import 'edit_screen.dart';
 
@@ -57,6 +60,14 @@ class DetailScreen extends StatelessWidget {
         title: Text(s('detailTitle')),
         actions: [
           IconButton(
+            tooltip: s('share'),
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => SharePlus.instance.share(ShareParams(
+              text: ShareCodec.message(SharedReminder.of(r), when: s.localDue(r.due), footer: s('shareFooter')),
+              subject: r.title,
+            )),
+          ),
+          IconButton(
             tooltip: s('edit'),
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => Navigator.of(context)
@@ -105,11 +116,11 @@ class DetailScreen extends StatelessWidget {
                 Text(
                   zoneDiffers
                       ? s('savedIn', {
-                          'zone': zoneName(r.timeZone, myanmar: s.myanmar),
+                          'zone': zoneName(r.timeZone, lang: s.code),
                           'when': s.localDue(due),
                         })
                       : s('tzLabel', {
-                          'name': zoneName(r.timeZone, myanmar: s.myanmar),
+                          'name': zoneName(r.timeZone, lang: s.code),
                           'offset': ReminderTime.offsetLabel(r.timeZone, dueInstant!),
                         }),
                   style: Theme.of(context).textTheme.bodySmall,
@@ -117,7 +128,7 @@ class DetailScreen extends StatelessWidget {
               if (zoneDiffers)
                 Text(
                   s('yourTime', {
-                    'zone': zoneName(app.deviceZone, myanmar: s.myanmar),
+                    'zone': zoneName(app.deviceZone, lang: s.code),
                     'when': s.dateTime(ReminderTime.inZone(dueInstant, app.deviceZone)),
                   }),
                   style: Theme.of(context).textTheme.bodySmall,
@@ -137,6 +148,12 @@ class DetailScreen extends StatelessWidget {
                 ),
             ],
           ),
+          if (r.repeat != Repeat.none)
+            _Row(icon: Icons.repeat, label: s('repeat'), children: [Text(s('repeat_${r.repeat.name}'))]),
+          if (app.prepTime(r) != null)
+            _Row(icon: Icons.lightbulb_outline, label: s('prepToggle'), children: [
+              Text(s.dateTime(ReminderTime.inZone(app.prepTime(r)!, app.deviceZone))),
+            ]),
           if (!app.notificationsAllowed && !r.isDone) const NotificationsOffBanner(),
           if (r.location != null) _Row(icon: Icons.place_outlined, label: s('location'), children: [Text(r.location!)]),
           if (r.note.isNotEmpty) _Row(icon: Icons.notes, label: s('note'), children: [Text(r.note)]),
@@ -146,13 +163,7 @@ class DetailScreen extends StatelessWidget {
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (!r.isDone)
               FilledButton.icon(
-                onPressed: () async {
-                  await app.markDone(r.id);
-                  messenger.showSnackBar(SnackBar(
-                    content: Text(s('markedDone')),
-                    action: SnackBarAction(label: s('undo'), onPressed: () => app.reopen(r.id)),
-                  ));
-                },
+                onPressed: () => completeWithCheer(context, r.id),
                 icon: const Icon(Icons.check),
                 label: Text(s('markDone')),
               )
@@ -182,6 +193,23 @@ class DetailScreen extends StatelessWidget {
                     child: Text(s('snoozeTomorrow')),
                   ),
                 ],
+              ),
+            if (due != null)
+              OutlinedButton.icon(
+                onPressed: () {
+                  final start = due.hasTime ? ReminderTime.at(due, r.timeZone).toLocal() : due.dateOnly;
+                  cal.Add2Calendar.addEvent2Cal(cal.Event(
+                    title: r.title,
+                    description: r.note,
+                    location: r.location,
+                    startDate: start,
+                    endDate: due.hasTime ? start.add(const Duration(hours: 1)) : start.add(const Duration(days: 1)),
+                    allDay: !due.hasTime,
+                    timeZone: r.timeZone,
+                  ));
+                },
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(s('addToCalendar')),
               ),
           ]),
 

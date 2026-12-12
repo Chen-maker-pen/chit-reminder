@@ -201,4 +201,41 @@ void main() {
       expect(r.isEmpty, isTrue);
     });
   });
+
+  group('Chinese', () {
+    test('明天上午9点', () {
+      final r = p('明天上午9点实验课');
+      expect(r.date, DateTime(2026, 12, 10));
+      expect(r.hour, 9);
+      expect(r.needsAmPm, isFalse);
+    });
+
+    test('周五下午5点 with Chinese numerals', () {
+      final r = p('报告周五下午五点前提交');
+      expect(r.date, DateTime(2026, 12, 11));
+      expect(r.hour, 17);
+    });
+
+    test('晚上八点半', () {
+      final r = p('今晚八点半开会');
+      expect(r.date, DateTime(2026, 12, 9));
+      expect(r.hour, 20);
+      expect(r.minute, 30);
+    });
+
+    test('后天 and 下周一', () {
+      expect(p('后天交作业').date, DateTime(2026, 12, 11));
+      expect(p('下周一考试').date, DateTime(2026, 12, 14));
+      expect(p('星期天聚餐').date, DateTime(2026, 12, 13));
+    });
+
+    test('12月20日 and 15号', () {
+      expect(p('12月20日截止').date, DateTime(2026, 12, 20));
+      expect(p('十五号交学费').date, DateTime(2026, 12, 15));
+    });
+
+    test('3点 with no period asks AM/PM', () {
+      expect(p('明天3点').needsAmPm, isTrue);
+    });
+  });
 }

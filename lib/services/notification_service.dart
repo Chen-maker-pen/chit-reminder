@@ -7,17 +7,34 @@ import 'package:timezone/timezone.dart' as tz;
 
 /// Action ids used on the lock-screen notification.
 const actionSnooze = 'snooze_10';
+const actionSnooze60 = 'snooze_60';
 const actionDone = 'done';
 const _channelId = 'reminders';
-const _categoryId = 'chit_reminder';
+const _assistantChannelId = 'assistant';
+
+/// Which kind of message this is; picks the iOS action set and the channel.
+enum NotificationKind { reminder, prep, checkIn, brief }
+
+class NotifAction {
+  const NotifAction(this.id, this.label);
+  final String id;
+  final String label;
+}
 
 class NotificationContent {
-  const NotificationContent({required this.title, required this.body, required this.snoozeLabel, required this.doneLabel});
+  const NotificationContent({
+    required this.title,
+    required this.body,
+    this.actions = const [],
+    this.category = NotificationKind.reminder,
+  });
   final String title;
   final String body;
-  final String snoozeLabel;
-  final String doneLabel;
+  final List<NotifAction> actions;
+  final NotificationKind category;
 }
+
+bool isKnownAction(String? id) => id == actionSnooze || id == actionSnooze60 || id == actionDone;
 
 typedef NotificationTap = void Function(String reminderId);
 typedef NotificationAction = Future<void> Function(String action, String reminderId);
@@ -59,8 +76,15 @@ class LocalNotifier implements Notifier {
       requestBadgePermission: false,
       requestSoundPermission: false,
       notificationCategories: [
-        DarwinNotificationCategory(_categoryId, actions: [
+        DarwinNotificationCategory(NotificationKind.reminder.name, actions: [
           DarwinNotificationAction.plain(actionSnooze, 'Snooze 10 min'),
+          DarwinNotificationAction.plain(actionDone, 'Done'),
+        ]),
+        DarwinNotificationCategory(NotificationKind.checkIn.name, actions: [
+          DarwinNotificationAction.plain(actionSnooze60, 'Snooze 1 hour'),
+          DarwinNotificationAction.plain(actionDone, 'Done'),
+        ]),
+        DarwinNotificationCategory(NotificationKind.prep.name, actions: [
           DarwinNotificationAction.plain(actionDone, 'Done'),
         ]),
       ],
@@ -73,7 +97,7 @@ class LocalNotifier implements Notifier {
       onDidReceiveNotificationResponse: (r) {
         final id = r.payload;
         if (id == null) return;
-        if (r.actionId == actionSnooze || r.actionId == actionDone) {
+        if (isKnownAction(r.actionId)) {
           unawaited(onAction(r.actionId!, id));
         } else {
           onTap(id);
@@ -86,6 +110,12 @@ class LocalNotifier implements Notifier {
       'Reminders',
       description: 'Alerts for your saved reminders',
       importance: Importance.high,
+    ));
+    await _android?.createNotificationChannel(const AndroidNotificationChannel(
+      _assistantChannelId,
+      'Daily brief and check-ins',
+      description: 'Morning brief, weekly recap and gentle check-ins',
+      importance: Importance.defaultImportance,
     ));
   }
 
@@ -121,22 +151,22 @@ class LocalNotifier implements Notifier {
     return false;
   }
 
-  NotificationDetails _details(NotificationContent c) => NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channelId,
-          'Reminders',
-          channelDescription: 'Alerts for your saved reminders',
-          importance: Importance.high,
-          priority: Priority.high,
-          category: AndroidNotificationCategory.reminder,
-          visibility: NotificationVisibility.public,
-          actions: [
-            AndroidNotificationAction(actionSnooze, c.snoozeLabel),
-            AndroidNotificationAction(actionDone, c.doneLabel),
-          ],
-        ),
-        iOS: const DarwinNotificationDetails(categoryIdentifier: _categoryId),
-      );
+  NotificationDetails _details(NotificationContent c) {
+    final assistant = c.category == NotificationKind.brief;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        assistant ? _assistantChannelId : _channelId,
+        assistant ? 'Daily brief and check-ins' : 'Reminders',
+        importance: assistant ? Importance.defaultImportance : Importance.high,
+        priority: assistant ? Priority.defaultPriority : Priority.high,
+        category: assistant ? AndroidNotificationCategory.recommendation : AndroidNotificationCategory.reminder,
+        visibility: NotificationVisibility.public,
+        styleInformation: BigTextStyleInformation(c.body),
+        actions: [for (final a in c.actions) AndroidNotificationAction(a.id, a.label)],
+      ),
+      iOS: DarwinNotificationDetails(categoryIdentifier: c.category.name),
+    );
+  }
 
   @override
   Future<void> schedule({
@@ -167,7 +197,7 @@ class LocalNotifier implements Notifier {
     final d = await _plugin.getNotificationAppLaunchDetails();
     if (d == null || !d.didNotificationLaunchApp) return null;
     final r = d.notificationResponse;
-    if (r == null || r.actionId == actionSnooze || r.actionId == actionDone) return null;
+    if (r == null || isKnownAction(r.actionId)) return null;
     return r.payload;
   }
 
@@ -186,6 +216,7 @@ class LocalNotifier implements Notifier {
 class FakeNotifier implements Notifier {
   bool granted = true;
   final Map<int, (DateTime, NotificationContent, String)> pending = {};
+  final List<NotificationContent> shown = [];
   final List<int> cancelled = [];
 
   @override
@@ -211,5 +242,6 @@ class FakeNotifier implements Notifier {
   @override
   Future<String?> launchPayload() async => null;
   @override
-  Future<void> showNow({required int id, required NotificationContent content, required String payload}) async {}
+  Future<void> showNow({required int id, required NotificationContent content, required String payload}) async =>
+      shown.add(content);
 }

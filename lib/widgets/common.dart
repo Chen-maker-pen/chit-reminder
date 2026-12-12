@@ -7,6 +7,7 @@ import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../services/reminder_time.dart';
+import '../theme.dart';
 
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
@@ -104,6 +105,8 @@ class AlertStatusLine extends StatelessWidget {
   }
 }
 
+String zoneNameFor(String zone, S s) => zoneName(zone, lang: s.code);
+
 /// Deadline as the phone sees it.
 String dueLabel(BuildContext context, Reminder r) {
   final s = S.of(context);
@@ -113,6 +116,23 @@ String dueLabel(BuildContext context, Reminder r) {
   if (!d.hasTime) return s.date(d.dateOnly);
   final local = ReminderTime.inZone(ReminderTime.dueInstant(r)!, app.deviceZone);
   return s.dateTime(local);
+}
+
+/// Marks done, then cheers (with Undo).
+Future<void> completeWithCheer(BuildContext context, String id) async {
+  final s = S.of(context);
+  final app = AppScope.read(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final cheer = await app.markDone(id);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(SnackBar(
+    content: Row(children: [
+      const Icon(Icons.celebration_outlined, color: ChitColors.sun),
+      const SizedBox(width: 10),
+      Expanded(child: Text(cheer == null ? s('markedDone') : s(cheer, {'n': app.doneTodayCount}))),
+    ]),
+    action: SnackBarAction(label: s('undo'), onPressed: app.undoLastDone),
+  ));
 }
 
 class ReminderTile extends StatelessWidget {
@@ -128,43 +148,84 @@ class ReminderTile extends StatelessWidget {
     final r = reminder;
     final overdue = app.bucket(r) == Bucket.overdue;
     final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      onTap: onOpen,
-      leading: Checkbox(
-        value: r.isDone,
-        onChanged: (v) async {
-          final messenger = ScaffoldMessenger.of(context);
-          if (v == true) {
-            await app.markDone(r.id);
-            messenger.showSnackBar(SnackBar(
-              content: Text(s('markedDone')),
-              action: SnackBarAction(label: s('undo'), onPressed: () => app.reopen(r.id)),
-            ));
-          } else {
-            await app.reopen(r.id);
-            messenger.showSnackBar(SnackBar(content: Text(s('reopened'))));
-          }
-        },
-      ),
-      title: Text(
-        r.title,
-        style: r.isDone
-            ? TextStyle(decoration: TextDecoration.lineThrough, color: scheme.outline)
-            : null,
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (showDate || r.due?.hasTime == true)
-            Text(
-              showDate ? dueLabel(context, r) : s.time(r.due!.hour!, r.due!.minute ?? 0),
-              style: TextStyle(color: overdue ? scheme.error : null),
+    final accent = r.isDone ? scheme.outline : overdue ? scheme.error : scheme.primary;
+    final timeText = r.due?.hasTime == true && !showDate ? s.time(r.due!.hour!, r.due!.minute ?? 0) : null;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(width: 5, color: accent),
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Center(
+                child: IconButton(
+                  tooltip: r.isDone ? s('reopen') : s('markDone'),
+                  icon: Icon(r.isDone ? Icons.check_circle : Icons.radio_button_unchecked,
+                      color: r.isDone ? scheme.primary : scheme.outline, size: 28),
+                  onPressed: () async {
+                    if (r.isDone) {
+                      await app.reopen(r.id);
+                    } else {
+                      await completeWithCheer(context, r.id);
+                    }
+                  },
+                ),
+              ),
             ),
-          if (!r.isDone) AlertStatusLine(reminder: r, dense: true),
-        ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(2, 12, 12, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    r.title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      decoration: r.isDone ? TextDecoration.lineThrough : null,
+                      color: r.isDone ? scheme.outline : null,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    if (showDate || timeText != null)
+                      _Meta(Icons.schedule, timeText ?? dueLabel(context, r), color: overdue ? scheme.error : null),
+                    if (r.repeat != Repeat.none) _Meta(Icons.repeat, s('repeat_${r.repeat.name}')),
+                    if (r.location != null) _Meta(Icons.place_outlined, r.location!),
+                    if (r.sourceId != null) const _Meta(Icons.chat_bubble_outline, ''),
+                  ]),
+                  if (!r.isDone) ...[
+                    const SizedBox(height: 4),
+                    AlertStatusLine(reminder: r, dense: true),
+                  ],
+                ]),
+              ),
+            ),
+          ]),
+        ),
       ),
-      trailing: r.sourceId != null ? Icon(Icons.chat_bubble_outline, size: 18, color: scheme.outline) : null,
     );
+  }
+}
+
+class _Meta extends StatelessWidget {
+  const _Meta(this.icon, this.text, {this.color});
+  final IconData icon;
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 15, color: c),
+      if (text.isNotEmpty) ...[
+        const SizedBox(width: 4),
+        Flexible(child: Text(text, style: TextStyle(fontSize: 13, color: c))),
+      ],
+    ]);
   }
 }
 

@@ -61,7 +61,7 @@ void main() {
 
   testWidgets('first use shows the empty state', (tester) async {
     await start(tester);
-    expect(find.text('Turn chat messages into reminders'), findsOneWidget);
+    expect(find.text('Hi! I\'m Chit, your reminder buddy'), findsOneWidget);
   });
 
   testWidgets('scenario 3 + full flow: two tasks, keep one, save, alert, Done', (tester) async {
@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Save'), findsOneWidget);
     await tapSave(tester);
 
-    expect(find.text('Reminder saved'), findsOneWidget);
+    expect(find.text('Saved! I\'ll remind you.'), findsOneWidget);
     expect(app.reminders, hasLength(1));
     final r = app.reminders.single;
     expect(r.title, 'Report တင်ရန်');
@@ -93,7 +93,7 @@ void main() {
     // The notification's Done action.
     await app.markDone(r.id);
     await tester.pumpAndSettle();
-    expect(notifier.pending, isEmpty);
+    expect(notifier.pending.keys.where((k) => k < 100000), isEmpty);
 
     await tester.tap(find.text('Back to Today'));
     await tester.pumpAndSettle();
@@ -109,7 +109,7 @@ void main() {
     await tester.tap(find.textContaining('AM (morning)'));
     await tester.pumpAndSettle();
     await tapSave(tester);
-    expect(find.text('2 reminders saved'), findsOneWidget);
+    expect(find.text('Saved 2 reminders. I\'ll remind you.'), findsOneWidget);
     final lab = app.reminders.firstWhere((r) => r.title.startsWith('Lab'));
     expect(lab.due!.hour, 9);
     expect(lab.due!.day, 10);
@@ -168,10 +168,10 @@ void main() {
     expect(find.text('Notifications are off'), findsOneWidget);
     await openSample(tester, 'Clear date and time');
     await tapSave(tester);
-    expect(find.text('Reminder saved'), findsOneWidget);
+    expect(find.text('Saved! I\'ll remind you.'), findsOneWidget);
     expect(find.text('Saved · Notifications off, no alert will show'), findsOneWidget);
     expect(find.text('Notifications are off'), findsOneWidget);
-    expect(notifier.pending, isEmpty);
+    expect(notifier.pending.keys.where((k) => k < 100000), isEmpty);
   });
 
   testWidgets('duplicate screenshot offers to update the old reminder', (tester) async {
@@ -205,7 +205,7 @@ void main() {
     await start(tester);
     await app.updatePrefs((p) => p.language = AppLanguage.myanmar);
     await tester.pumpAndSettle();
-    expect(find.text('Chat စာတွေကို သတိပေးချက် ပြောင်းလိုက်ပါ'), findsOneWidget);
+    expect(find.text('မင်္ဂလာပါ! ကျွန်တော် Chit ပါ၊ သင့်ရဲ့ သတိပေးသူငယ်ချင်း'), findsOneWidget);
     expect(find.text('ဆက်တင်'), findsOneWidget);
   });
 }

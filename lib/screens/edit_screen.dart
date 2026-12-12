@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../models/draft.dart';
+import '../models/models.dart';
 import '../widgets/common.dart';
 import '../widgets/reminder_form.dart';
 import 'detail_screen.dart';
@@ -34,7 +35,29 @@ class _EditScreenState extends State<EditScreen> {
     final d = _draft!;
     final nav = Navigator.of(context);
     if (d.existing != null) {
-      await app.update(d.applyTo(d.existing!.copy()));
+      final old = d.existing!;
+      final edited = d.applyTo(old.copy());
+      if (old.repeat != Repeat.none && old.due != edited.due) {
+        final s = S.of(context);
+        final onlyThis = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(s('editRepeatTitle')),
+            content: Text(s('editRepeatBody')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s('onlyThis'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s('allFuture'))),
+            ],
+          ),
+        );
+        if (onlyThis == null) return;
+        if (onlyThis) {
+          await app.updateOnlyThis(old, edited..repeat = Repeat.none);
+          nav.pop();
+          return;
+        }
+      }
+      await app.update(edited);
       nav.pop();
     } else {
       final saved = await app.saveNew([d.applyTo(app.newReminder(title: d.title))]);

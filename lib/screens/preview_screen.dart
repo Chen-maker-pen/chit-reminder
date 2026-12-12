@@ -171,7 +171,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     value: _sampleId,
                     items: [
                       for (final c in sampleChats)
-                        DropdownMenuItem(value: c.id, child: Text(s.myanmar ? c.labelMy : c.labelEn)),
+                        DropdownMenuItem(value: c.id, child: Text(c.label(s.code))),
                     ],
                     onChanged: (v) => setState(() => _sampleId = v ?? _sampleId),
                   ),

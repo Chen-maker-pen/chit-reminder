@@ -6,7 +6,9 @@ import '../extraction/text_recognizer.dart';
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../services/share_codec.dart';
 import 'edit_screen.dart';
+import 'import_screen.dart';
 import 'preview_screen.dart';
 import 'review_screen.dart';
 
@@ -66,6 +68,11 @@ class _AddScreenState extends State<AddScreen> {
   void _findTasks() {
     final text = _paste.text.trim();
     if (text.isEmpty) return;
+    final shared = ShareCodec.find(text);
+    if (shared != null) {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ImportScreen(shared: shared)));
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ReviewScreen(kind: SourceKind.pastedText, text: text),
     ));
@@ -140,13 +147,21 @@ class _AddScreenState extends State<AddScreen> {
           option(Icons.edit_note, s('writeManually'), s('writeManuallyBody'), () {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EditScreen()));
           }),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+          Card(
+            color: scheme.secondaryContainer.withValues(alpha: 0.5),
+            child: ListTile(
+              leading: Icon(Icons.share_outlined, color: scheme.secondary),
+              title: Text(s('shareInTip'), style: const TextStyle(fontSize: 14)),
+            ),
+          ),
+          const SizedBox(height: 8),
           SectionHeader(s('sampleChats')),
           for (final sample in sampleChats)
             ListTile(
               dense: true,
               leading: const Icon(Icons.science_outlined),
-              title: Text(s.myanmar ? sample.labelMy : sample.labelEn),
+              title: Text(sample.label(s.code)),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PreviewScreen(sample: sample),
               )),

@@ -5,20 +5,25 @@ import '../models/models.dart';
 
 /// Everything the app keeps on the phone: reminders, sources and preferences.
 class StoreData {
-  StoreData({List<Reminder>? reminders, List<Source>? sources, Preferences? prefs})
+  StoreData({List<Reminder>? reminders, List<Source>? sources, Preferences? prefs, List<Completion>? completions})
       : reminders = reminders ?? [],
         sources = sources ?? [],
-        prefs = prefs ?? Preferences();
+        prefs = prefs ?? Preferences(),
+        completions = completions ?? [];
 
   final List<Reminder> reminders;
   final List<Source> sources;
   Preferences prefs;
+
+  /// Every time something was marked done (kept for streaks and recaps).
+  final List<Completion> completions;
 
   Map<String, Object?> toJson() => {
         'version': 1,
         'reminders': [for (final r in reminders) r.toJson()],
         'sources': [for (final s in sources) s.toJson()],
         'preferences': prefs.toJson(),
+        'completions': [for (final c in completions) c.toJson()],
       };
 
   factory StoreData.fromJson(Map<String, Object?> j) => StoreData(
@@ -33,6 +38,10 @@ class StoreData {
         prefs: j['preferences'] is Map
             ? Preferences.fromJson((j['preferences'] as Map).cast<String, Object?>())
             : Preferences(),
+        completions: [
+          for (final c in (j['completions'] as List? ?? const []))
+            Completion.fromJson((c as Map).cast<String, Object?>()),
+        ],
       );
 }
 
