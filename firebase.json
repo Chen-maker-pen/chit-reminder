@@ -1,5 +1,1 @@
-{
-  "firestore": {
-    "rules": "firestore.rules"
-  }
-}
+{"firestore":{"rules":"firestore.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"chat-reminder-1b8aaa","appId":"1:634338574391:android:3ebd453ec8e6feffbabfb2","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"chat-reminder-1b8aaa","configurations":{"android":"1:634338574391:android:3ebd453ec8e6feffbabfb2"}}}}}}

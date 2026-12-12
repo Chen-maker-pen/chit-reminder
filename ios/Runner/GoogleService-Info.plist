@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>634338574391-ido83ng93p73psefbgd8ja5s160tdc3f.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.634338574391-ido83ng93p73psefbgd8ja5s160tdc3f</string>
+	<key>API_KEY</key>
+	<string>AIzaSyCQHHTrwR3KZhftYwdIs_cpDbXzTibElnE</string>
+	<key>GCM_SENDER_ID</key>
+	<string>634338574391</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>app.chit.chitReminder</string>
+	<key>PROJECT_ID</key>
+	<string>chat-reminder-1b8aaa</string>
+	<key>STORAGE_BUCKET</key>
+	<string>chat-reminder-1b8aaa.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:634338574391:ios:01481ff935130f53babfb2</string>
+</dict>
+</plist>

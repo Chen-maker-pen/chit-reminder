@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "634338574391",
+    "project_id": "chat-reminder-1b8aaa",
+    "storage_bucket": "chat-reminder-1b8aaa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:634338574391:android:3ebd453ec8e6feffbabfb2",
+        "android_client_info": {
+          "package_name": "app.chit.chit_reminder"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "634338574391-k7hdn85e3cbusq3d4evt5b4jnrgiuivd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9lArc1C1xCYGGCiWFZwlMLQQyHJ5YKZA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "634338574391-k7hdn85e3cbusq3d4evt5b4jnrgiuivd.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "634338574391-ido83ng93p73psefbgd8ja5s160tdc3f.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "app.chit.chitReminder"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
